@@ -2,6 +2,7 @@
 
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Http\Controllers\Api\V1\AuthController;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
 use App\Models\User;
@@ -14,7 +15,7 @@ beforeEach(function () {
     $this->technician = User::factory()->technician()->create();
     $this->colleague = User::factory()->technician()->create();
 
-    Sanctum::actingAs($this->technician);
+    Sanctum::actingAs($this->technician, [AuthController::TOKEN_ABILITY]);
 });
 
 function assigned(TicketStatus $status = TicketStatus::InProgress, array $attributes = []): Ticket

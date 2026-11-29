@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\KbArticle;
 use App\Services\Kb\KbSearch;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -16,7 +17,8 @@ class KbController extends Controller
     public function index(Request $request, KbSearch $search): View
     {
         $user = $request->user();
-        $query = trim((string) $request->string('q'));
+        // Cut like the title of a ticket: a search text is never longer than 150 characters.
+        $query = Str::limit(trim((string) $request->string('q')), 150, '');
 
         $articles = $query === ''
             ? KbArticle::query()->visibleTo($user)->with('category')->orderBy('title')->get()

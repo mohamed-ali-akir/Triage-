@@ -14,6 +14,10 @@ use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 
 class AuthController extends Controller
 {
+    // The only thing a token of the mobile application may do: use the routes of the
+    // technician (see the "use-mobile-api" gate). It is not a key to anything else.
+    public const TOKEN_ABILITY = 'technician-app';
+
     /**
      * Exchange credentials for an access token.
      */
@@ -45,7 +49,7 @@ class AuthController extends Controller
         }
 
         $expiresAt = now()->addMinutes((int) config('sanctum.expiration'));
-        $token = $user->createToken($request->string('device_name')->toString(), ['*'], $expiresAt);
+        $token = $user->createToken($request->string('device_name')->toString(), [self::TOKEN_ABILITY], $expiresAt);
 
         Audit::record('api.login', ['account' => $user->id, 'device' => $request->string('device_name')->toString()]);
 
