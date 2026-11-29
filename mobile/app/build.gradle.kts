@@ -4,6 +4,19 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Address of the REST API, with a trailing slash. Override it without touching the code:
+//   ./gradlew :app:installDebug -Ptriage.apiBaseUrl=http://192.168.1.20:8000/api/v1/
+// The default, 10.0.2.2, is how the Android emulator reaches the computer it runs on.
+val apiBaseUrl: String = providers.gradleProperty("triage.apiBaseUrl").getOrElse("http://10.0.2.2:8000/api/v1/")
+
+// Certificate pinning: fingerprints of the server certificate, comma separated.
+// Optional in debug, required in release (see checkReleaseConfiguration below).
+//   ./gradlew :app:assembleRelease -Ptriage.certificatePins=sha256/AAAA...=,sha256/BBBB...=
+val certificatePins: List<String> = providers.gradleProperty("triage.certificatePins").getOrElse("")
+    .split(',')
+    .map { it.trim() }
+    .filter { it.isNotEmpty() }
+
 android {
     namespace = "fr.triage.mobile"
     compileSdk = 35
@@ -17,28 +30,26 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Address of the REST API, with a trailing slash. Override it without touching the code:
-        //   ./gradlew :app:installDebug -Ptriage.apiBaseUrl=http://192.168.1.20:8000/api/v1/
-        // The default, 10.0.2.2, is how the Android emulator reaches the computer it runs on.
-        val apiBaseUrl = providers.gradleProperty("triage.apiBaseUrl").getOrElse("http://10.0.2.2:8000/api/v1/")
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
-
-        // Certificate pinning (optional): fingerprints of the server certificate, comma separated.
-        //   ./gradlew :app:assembleRelease -Ptriage.certificatePins=sha256/AAAA...=,sha256/BBBB...=
-        val certificatePins = providers.gradleProperty("triage.certificatePins").getOrElse("")
-        buildConfigField("String", "CERTIFICATE_PINS", "\"$certificatePins\"")
+        buildConfigField("String", "CERTIFICATE_PINS", "\"${certificatePins.joinToString(",")}\"")
     }
 
     buildTypes {
-        debug {
-            // Plain HTTP is accepted in debug only, to talk to "php artisan serve".
-            manifestPlaceholders["usesCleartextTraffic"] = "true"
-        }
+        // Plain HTTP is accepted in debug only, to talk to "php artisan serve": see
+        // src/debug/res/xml/network_security_config.xml, which replaces the release one.
         release {
-            isMinifyEnabled = false
-            // A released application must use HTTPS.
-            manifestPlaceholders["usesCleartextTraffic"] = "false"
+            // R8 removes the unused code and renames the rest. The libraries bring their own
+            // rules; proguard-rules.pro keeps what Retrofit and kotlinx.serialization read by reflection.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+    }
+
+    testOptions {
+        // The ViewModel tests run on the JVM: an Android method they reach by accident
+        // returns a default value instead of failing with "Method ... not mocked".
+        unitTests.isReturnDefaultValues = true
     }
 
     compileOptions {
@@ -78,4 +89,40 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+// A release build is meant for real phones: it must reach the server over HTTPS and only accept
+// the certificate of that server. The check runs before any release compilation (assembleRelease,
+// bundleRelease...), not when Gradle reads this file, so the debug build keeps its HTTP default.
+val checkReleaseConfiguration by tasks.registering {
+    group = "verification"
+    description = "Refuses a release build without an HTTPS API address and certificate pins."
+
+    val url = apiBaseUrl
+    val pins = certificatePins
+
+    doLast {
+        val pinFormat = Regex("^sha256/[A-Za-z0-9+/]{43}=$")
+        val problems = buildList {
+            if (!url.startsWith("https://")) {
+                add("La version release doit utiliser HTTPS : -Ptriage.apiBaseUrl=https://support.exemple.fr/api/v1/ (reçu : \"$url\").")
+            }
+            if (pins.isEmpty()) {
+                add("La version release doit épingler le certificat du serveur : -Ptriage.certificatePins=sha256/...=,sha256/...= (voir mobile/README.md).")
+            }
+            pins.filterNot { pinFormat.matches(it) }.forEach { pin ->
+                add("Empreinte de certificat invalide \"$pin\" : attendu sha256/ suivi de 44 caractères base64.")
+            }
+        }
+
+        if (problems.isNotEmpty()) {
+            throw GradleException(problems.joinToString(separator = "\n"))
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "preReleaseBuild") {
+        dependsOn(checkReleaseConfiguration)
+    }
 }

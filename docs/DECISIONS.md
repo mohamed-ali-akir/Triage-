@@ -420,8 +420,9 @@ de `try/catch`, et un jeton refusé par le serveur ramène automatiquement à l'
 ### D62 — Seul le jeton est stocké sur le téléphone
 
 Le mot de passe sert une fois, pour obtenir le jeton, puis il est oublié. Le jeton est dans le
-stockage privé de l'application, exclu des sauvegardes Android. Le HTTP non chiffré n'est
-accepté que dans la version de débogage ; une version publiée exige HTTPS.
+stockage privé de l'application, exclu des sauvegardes Android et du transfert vers un nouveau
+téléphone. Le HTTP non chiffré n'est accepté que dans la version de débogage ; une version
+publiée exige HTTPS et l'empreinte du certificat du serveur, sinon elle ne se compile pas.
 
 ### D63 — Un test de bout en bout sur émulateur
 
