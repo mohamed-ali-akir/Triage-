@@ -69,6 +69,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('ticket-creation', fn (Request $request): Limit => Limit::perHour((int) config('security.limits.tickets_per_hour'))
             ->by((string) $request->user()?->id)
             ->response(fn () => back()->withInput()->with('error', 'Vous avez créé beaucoup de tickets en peu de temps. Réessayez dans une heure.')));
+
+        // Messages sent through the mobile API: the same figure as the thread of the website
+        // (see App\Livewire\TicketThread), counted per account.
+        RateLimiter::for('ticket-messages', fn (Request $request): Limit => Limit::perMinute((int) config('security.limits.messages_per_minute'))
+            ->by('user|'.$request->user()?->getAuthIdentifier()));
     }
 
     /**

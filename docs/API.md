@@ -213,10 +213,13 @@ Réponse `201` :
 
 Une réponse publique prévient le demandeur ; une note interne ne prévient personne.
 
+Comme sur le site, un compte envoie au plus 10 messages par minute (`LIMIT_MESSAGES_PER_MINUTE`).
+
 | Code | Cas |
 |---|---|
 | 403 | Le ticket est clos. |
 | 422 | Message vide ou trop long. |
+| 429 | Plus de 10 messages en une minute. |
 
 ## Erreurs
 
