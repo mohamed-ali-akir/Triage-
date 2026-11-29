@@ -98,3 +98,11 @@ test('the new ticket form keeps the title after a validation error', function ()
         ->assertSeeLivewire(TicketTitleField::class)
         ->assertSee('Mon imprimante est en panne');
 });
+
+test('the list of articles is paginated', function () {
+    KbArticle::factory()->public()->count(25)->create();
+
+    $this->actingAs($this->user)->get('/kb')
+        ->assertOk()
+        ->assertViewHas('articles', fn ($articles) => $articles->count() === 20 && $articles->total() === 26);
+});

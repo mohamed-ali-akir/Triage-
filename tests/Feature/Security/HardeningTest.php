@@ -73,6 +73,22 @@ test('one account cannot post messages without limit', function () {
     expect(TicketMessage::count())->toBe(2);
 });
 
+test('the limit on messages also applies to the mobile API', function () {
+    config(['security.limits.messages_per_minute' => 2]);
+    $technician = User::factory()->technician()->create();
+    $ticket = Ticket::factory()->assignedTo($technician)->create();
+    $token = $technician->createToken('telephone')->plainTextToken;
+
+    foreach (['Premier message', 'Deuxième message'] as $body) {
+        $this->withToken($token)->postJson("/api/v1/tickets/{$ticket->id}/messages", ['body' => $body])->assertCreated();
+    }
+
+    $this->withToken($token)->postJson("/api/v1/tickets/{$ticket->id}/messages", ['body' => 'Troisième message'])
+        ->assertTooManyRequests();
+
+    expect(TicketMessage::count())->toBe(2);
+});
+
 test('the thread stops showing as soon as the right to read the ticket is withdrawn', function () {
     $technician = User::factory()->technician()->create();
     $ticket = Ticket::factory()->create();
@@ -152,4 +168,11 @@ describe('the security journal', function () {
             ->toContain('"role"')
             ->not->toContain('mot-de-passe-provisoire');
     });
+});
+
+test('the API does not invite other websites to call it from a browser', function () {
+    $fromAnotherSite = ['Origin' => 'https://autre-site.example', 'Access-Control-Request-Method' => 'POST'];
+
+    $this->withHeaders($fromAnotherSite)->options('/api/v1/login')->assertHeaderMissing('Access-Control-Allow-Origin');
+    $this->withHeaders($fromAnotherSite)->getJson('/api/v1/me')->assertHeaderMissing('Access-Control-Allow-Origin');
 });

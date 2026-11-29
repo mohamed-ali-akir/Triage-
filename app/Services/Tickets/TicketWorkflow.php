@@ -16,6 +16,10 @@ use Illuminate\Support\Facades\DB;
 /**
  * The only place in the application that changes the state of a ticket.
  * Every change is validated, then written to the history in the same transaction.
+ *
+ * The row of the ticket is locked while it is validated and changed: two requests
+ * about the same ticket run one after the other, and the second one is judged on
+ * what the first one really left in the database.
  */
 class TicketWorkflow
 {
@@ -30,13 +34,14 @@ class TicketWorkflow
      */
     public function transition(Ticket $ticket, TicketStatus $to, ?User $actor = null): Ticket
     {
-        $from = $ticket->status;
+        return DB::transaction(function () use ($ticket, $to, $actor): Ticket {
+            // The status is read again under the lock, not taken from a page opened a while ago.
+            $from = $this->lock($ticket)->status;
 
-        if (! $from->canTransitionTo($to)) {
-            throw InvalidTicketTransition::between($from, $to);
-        }
+            if (! $from->canTransitionTo($to)) {
+                throw InvalidTicketTransition::between($from, $to);
+            }
 
-        return DB::transaction(function () use ($ticket, $from, $to, $actor): Ticket {
             $ticket->status = $to;
             $this->updateDates($ticket, $from, $to);
             $ticket->save();
@@ -100,18 +105,27 @@ class TicketWorkflow
      */
     public function assign(Ticket $ticket, User $technician, ?User $actor = null): Ticket
     {
-        if (! $ticket->status->acceptsAssignment()) {
-            throw TicketNotAssignable::wrongStatus($ticket->status);
-        }
-
-        if (! $ticket->isTriaged()) {
-            throw TicketNotAssignable::notTriaged();
-        }
-
         // Who decided: the technician themselves, or the colleague who gave them the ticket.
         $actor ??= $technician;
 
         return DB::transaction(function () use ($ticket, $technician, $actor): Ticket {
+            $current = $this->lock($ticket);
+
+            // Two technicians pressed "Prendre en charge" at the same moment: the second one
+            // is told, instead of silently taking the ticket away from the first.
+            if ($current->assignee_id !== $ticket->assignee_id) {
+                throw TicketNotAssignable::changedHands();
+            }
+
+            if (! $current->status->acceptsAssignment()) {
+                throw TicketNotAssignable::wrongStatus($current->status);
+            }
+
+            if (! $current->isTriaged()) {
+                throw TicketNotAssignable::notTriaged();
+            }
+
+            $ticket->status = $current->status;
             $previousAssigneeId = $ticket->assignee_id;
 
             $ticket->assignee_id = $technician->id;
@@ -166,6 +180,16 @@ class TicketWorkflow
         if ($to === TicketStatus::Closed) {
             $ticket->closed_at = now();
         }
+    }
+
+    /**
+     * Lock the row of the ticket until the end of the transaction and return what the
+     * database holds at that moment. (SQLite, used by the tests, has no row lock: it
+     * locks the whole database while it writes, which gives the same guarantee.)
+     */
+    private function lock(Ticket $ticket): Ticket
+    {
+        return Ticket::query()->lockForUpdate()->findOrFail($ticket->getKey());
     }
 
     private function record(Ticket $ticket, TicketEventType $type, ?string $old, ?string $new, ?User $actor): void

@@ -67,11 +67,20 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by((string) $request->session()->get('login.id'));
         });
 
-        // Applied to every Fortify route, but only the "forgotten password" form is limited.
+        // Applied to every Fortify route. The login form and the two-factor challenge have
+        // their own limiters above; the pages and the logout need none. What is limited
+        // here is every other form where a secret can be guessed.
         RateLimiter::for('fortify', function (Request $request) {
-            return $request->routeIs('password.email')
-                ? Limit::perMinute(5)->by('password-reset|'.$request->ip())
-                : Limit::none();
+            return match (true) {
+                $request->routeIs('password.email') => Limit::perMinute(5)->by('password-reset|'.$request->ip()),
+                // The current password, asked again from an open session: whoever holds a
+                // stolen session cannot try passwords without limit.
+                $request->routeIs('password.confirm.store', 'user-password.update') => Limit::perMinute(5)
+                    ->by('current-password|'.$request->user()?->getAuthIdentifier()),
+                // The token of a reset link.
+                $request->routeIs('password.update') => Limit::perMinute(5)->by('new-password|'.$request->ip()),
+                default => Limit::none(),
+            };
         });
     }
 

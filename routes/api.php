@@ -26,7 +26,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::middleware('can:accessFromMobile,ticket')->group(function () {
             Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
             Route::patch('/tickets/{ticket}/status', [TicketStatusController::class, 'update'])->name('tickets.status.update');
-            Route::post('/tickets/{ticket}/messages', [TicketMessageController::class, 'store'])->name('tickets.messages.store');
+            // One account cannot flood a thread from the API either: same limit as on the website.
+            Route::post('/tickets/{ticket}/messages', [TicketMessageController::class, 'store'])
+                ->middleware('throttle:ticket-messages')
+                ->name('tickets.messages.store');
         });
     });
 });

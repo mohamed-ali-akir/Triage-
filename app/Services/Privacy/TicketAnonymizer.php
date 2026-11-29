@@ -53,10 +53,12 @@ class TicketAnonymizer
     public function anonymizeUser(User $user): int
     {
         return DB::transaction(function () use ($user): int {
-            $tickets = $user->requestedTickets()->whereNull('anonymized_at')->get();
+            $erased = 0;
 
-            foreach ($tickets as $ticket) {
+            // Read by blocks: someone who wrote hundreds of tickets must not fill the memory.
+            foreach ($user->requestedTickets()->whereNull('anonymized_at')->lazyById(200) as $ticket) {
                 $this->anonymizeTicket($ticket);
+                $erased++;
             }
 
             // Colleagues may have named this person in their own tickets and messages.
@@ -77,7 +79,7 @@ class TicketAnonymizer
                 'two_factor_confirmed_at' => null,
             ])->save();
 
-            return $tickets->count();
+            return $erased;
         });
     }
 
@@ -100,23 +102,25 @@ class TicketAnonymizer
      */
     private function eraseMentions(User $user): void
     {
+        // eachById, not each: a row that was rewritten no longer matches the search, and
+        // paging by position would then skip the rows that follow it.
         foreach ([$user->name, $user->email] as $mention) {
             $erase = fn (?string $text): ?string => $text === null ? null : str_ireplace($mention, self::ERASED_PERSON, $text);
 
             Ticket::query()
                 ->where(fn ($query) => $query->whereLike('title', "%{$mention}%")->orWhereLike('description', "%{$mention}%"))
-                ->each(fn (Ticket $ticket) => $ticket->forceFill([
+                ->eachById(fn (Ticket $ticket) => $ticket->forceFill([
                     'title' => $erase($ticket->title),
                     'description' => $erase($ticket->description),
                 ])->save());
 
             TicketMessage::query()
                 ->whereLike('body', "%{$mention}%")
-                ->each(fn (TicketMessage $message) => $message->forceFill(['body' => $erase($message->body)])->save());
+                ->eachById(fn (TicketMessage $message) => $message->forceFill(['body' => $erase($message->body)])->save());
 
             AiSuggestion::query()
                 ->whereLike('reply', "%{$mention}%")
-                ->each(fn (AiSuggestion $suggestion) => $suggestion->forceFill(['reply' => $erase($suggestion->reply)])->save());
+                ->eachById(fn (AiSuggestion $suggestion) => $suggestion->forceFill(['reply' => $erase($suggestion->reply)])->save());
         }
     }
 }

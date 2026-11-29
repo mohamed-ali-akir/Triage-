@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Services\Ai\AiProviderException;
 use App\Services\Ai\Providers\OllamaProvider;
+use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\Http;
 
 test('the deployment check lists what is unsafe', function () {
@@ -13,6 +14,7 @@ test('the deployment check lists what is unsafe', function () {
         ->expectsOutputToContain('APP_DEBUG=false')
         ->expectsOutputToContain('SESSION_SECURE_COOKIE=true')
         ->expectsOutputToContain('REQUIRE_2FA_FOR_STAFF=true')
+        ->expectsOutputToContain('MAIL_MAILER')
         ->assertFailed();
 });
 
@@ -35,6 +37,7 @@ test('the deployment check passes on a safe configuration', function () {
         'session.secure' => true,
         'database.connections.'.config('database.default').'.username' => 'triage',
         'security.require_two_factor_for_staff' => true,
+        'mail.default' => 'smtp',
     ]);
 
     $this->artisan('triage:check-deployment')
@@ -42,10 +45,30 @@ test('the deployment check passes on a safe configuration', function () {
         ->assertSuccessful();
 });
 
+test('the deployment check refuses a configuration that never sends any e-mail', function (string $mailer) {
+    app()->detectEnvironment(fn () => 'production');
+
+    config([
+        'app.debug' => false,
+        'app.url' => 'https://support.exemple.fr',
+        'session.secure' => true,
+        'database.connections.'.config('database.default').'.username' => 'triage',
+        'security.require_two_factor_for_staff' => true,
+        'mail.default' => $mailer,
+    ]);
+
+    $this->artisan('triage:check-deployment')
+        ->expectsOutputToContain('Les e-mails partent vraiment')
+        ->expectsOutputToContain('1 point(s) à corriger')
+        ->assertFailed();
+})->with(['log', 'array']);
+
 test('demonstration accounts are only seeded on a development machine', function (string $environment, bool $seeded) {
     app()->detectEnvironment(fn () => $environment);
 
-    $this->seed();
+    // --force: in production "db:seed" asks for a confirmation first. The test must
+    // reach the seeder itself, whatever the system it runs on.
+    $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
 
     expect(User::query()->where('email', 'admin@triage.test')->exists())->toBe($seeded);
 })->with([
@@ -54,6 +77,14 @@ test('demonstration accounts are only seeded on a development machine', function
     ['production', false],
     ['staging', false],
 ]);
+
+test('the demonstration seeder refuses to run outside development, even called by name', function () {
+    app()->detectEnvironment(fn () => 'production');
+
+    $this->artisan('db:seed', ['--class' => DemoSeeder::class, '--force' => true])->assertSuccessful();
+
+    expect(User::query()->count())->toBe(0);
+});
 
 test('Ollama on another machine is refused over plain HTTP', function (string $baseUrl, bool $allowInsecure, bool $refused) {
     Http::fake(['*' => Http::response(['message' => ['content' => '{}'], 'model' => 'llama3.2'])]);

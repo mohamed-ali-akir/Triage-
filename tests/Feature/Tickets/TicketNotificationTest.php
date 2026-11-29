@@ -144,10 +144,23 @@ test('a user reads their notifications and opens the ticket', function () {
         ->assertSee("Le ticket #{$ticket->id} est maintenant");
 
     $this->actingAs($this->requester)
-        ->get("/notifications/{$notification->id}")
+        ->post("/notifications/{$notification->id}")
         ->assertRedirect("/tickets/{$ticket->id}");
 
     expect($notification->refresh()->read_at)->not->toBeNull();
+});
+
+test('looking at an address never marks a notification as read', function () {
+    $ticket = notifiedTicket(TicketStatus::InProgress);
+    $this->requester->notify(new TicketStatusChangedNotification($ticket, TicketStatus::Resolved));
+    $notification = $this->requester->notifications()->sole();
+
+    // A GET request (a link followed, a page loaded in advance by the browser) changes nothing.
+    $this->actingAs($this->requester)
+        ->get("/notifications/{$notification->id}")
+        ->assertMethodNotAllowed();
+
+    expect($notification->refresh()->read_at)->toBeNull();
 });
 
 test('a user cannot open the notification of someone else', function () {
@@ -156,7 +169,7 @@ test('a user cannot open the notification of someone else', function () {
     $notification = $this->requester->notifications()->sole();
 
     $this->actingAs(User::factory()->create())
-        ->get("/notifications/{$notification->id}")
+        ->post("/notifications/{$notification->id}")
         ->assertNotFound();
 
     expect($notification->refresh()->read_at)->toBeNull();

@@ -5,6 +5,7 @@ namespace App\Services\Tickets;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
 use App\Services\Text\Keywords;
+use App\Support\Ranking;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -48,12 +49,6 @@ class DuplicateFinder
             $scores[$other->id] = count($shared) + count($sharedInTitles) * self::TITLE_WEIGHT;
         }
 
-        arsort($scores);
-        $bestIds = array_slice(array_keys($scores), 0, (int) config('ai.duplicates.max_candidates'));
-
-        return $others
-            ->filter(fn (Ticket $other): bool => in_array($other->id, $bestIds, true))
-            ->sortBy(fn (Ticket $other): int|false => array_search($other->id, $bestIds, true))
-            ->values();
+        return Ranking::best($others, $scores, (int) config('ai.duplicates.max_candidates'));
     }
 }

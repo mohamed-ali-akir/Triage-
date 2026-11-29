@@ -1,2 +1,3 @@
+# Application interne, derrière une connexion : rien à indexer.
 User-agent: *
-Disallow:
+Disallow: /

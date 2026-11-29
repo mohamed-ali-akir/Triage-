@@ -7,7 +7,9 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Ai\AiProvider;
 use App\Services\Ai\AiProviderException;
+use App\Services\Ai\TicketPromptFormatter;
 use App\Services\Tickets\DuplicateFinder;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->ai = app(AiProvider::class);
@@ -221,4 +223,16 @@ test('several similar tickets are counted', function () {
         ->get("/tickets/{$ticket->id}")
         ->assertSee('2 autres tickets ouverts semblent porter sur le même problème.')
         ->assertSee('Mots communs');
+});
+
+test('the names of the accounts are read once per check, not once per candidate', function () {
+    $formatter = app(TicketPromptFormatter::class);
+    $tickets = Ticket::factory()->count(4)->create();
+
+    DB::enableQueryLog();
+    $tickets->each(fn (Ticket $ticket) => $formatter->format($ticket));
+    $nameQueries = collect(DB::getQueryLog())->filter(fn (array $query) => preg_match('/select .name. from .users./', $query['query']) === 1);
+    DB::disableQueryLog();
+
+    expect($nameQueries)->toHaveCount(1);
 });
