@@ -1,4 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Every text shown by the application. The messages of the API errors come from the core
+    module, plain Kotlin without Android resources (core/data/ApiResult.kt), or from the server.
+-->
 <resources>
     <string name="app_name">Triage</string>
+
+    <!-- Login -->
+    <string name="login_subtitle">Application du technicien</string>
+    <string name="login_email">Adresse e-mail</string>
+    <string name="login_password">Mot de passe</string>
+    <string name="login_code">Code de double authentification</string>
+    <string name="login_submit">Se connecter</string>
+    <string name="login_missing_credentials">Saisissez votre adresse e-mail et votre mot de passe.</string>
+
+    <!-- Ticket list -->
+    <string name="tickets_title">Mes tickets</string>
+    <string name="tickets_empty">Aucun ticket ne vous est assigné.</string>
+    <string name="tickets_card_title">#%1$d — %2$s</string>
+    <string name="tickets_card_subtitle">%1$s · %2$s</string>
+    <string name="tickets_load_more">Afficher les tickets suivants (%1$d sur %2$d)</string>
+    <string name="logout">Déconnexion</string>
+
+    <!-- Ticket detail -->
+    <string name="ticket_title">Ticket</string>
+    <string name="ticket_title_number">Ticket #%1$d</string>
+    <string name="ticket_not_found">Ce ticket est introuvable.</string>
+    <string name="ticket_change_status">Changer le statut</string>
+    <string name="ticket_discussion">Discussion</string>
+    <string name="ticket_no_message">Aucun message pour le moment.</string>
+    <string name="ticket_requester">Demandeur : %1$s</string>
+    <string name="ticket_category">Catégorie : %1$s</string>
+    <string name="ticket_created_at">Créé le %1$s</string>
+    <string name="ticket_deadline">Échéance : %1$s</string>
+    <string name="ticket_internal_note">Note interne</string>
+    <string name="ticket_reply_label">Votre message</string>
+    <string name="ticket_reply_internal">Note interne (invisible du demandeur)</string>
+    <string name="ticket_reply_send">Envoyer</string>
+    <string name="ticket_reply_sending">Envoi…</string>
+
+    <!-- Shared -->
+    <string name="back">Retour</string>
+    <string name="refresh">Actualiser</string>
+    <string name="retry">Réessayer</string>
+    <string name="badge_late">En retard</string>
 </resources>
