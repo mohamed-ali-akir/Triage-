@@ -14,6 +14,7 @@ test('the deployment check lists what is unsafe', function () {
         ->expectsOutputToContain('APP_DEBUG=false')
         ->expectsOutputToContain('SESSION_SECURE_COOKIE=true')
         ->expectsOutputToContain('REQUIRE_2FA_FOR_STAFF=true')
+        ->expectsOutputToContain('MAIL_MAILER')
         ->assertFailed();
 });
 
@@ -36,12 +37,31 @@ test('the deployment check passes on a safe configuration', function () {
         'session.secure' => true,
         'database.connections.'.config('database.default').'.username' => 'triage',
         'security.require_two_factor_for_staff' => true,
+        'mail.default' => 'smtp',
     ]);
 
     $this->artisan('triage:check-deployment')
         ->expectsOutputToContain('prête pour la production')
         ->assertSuccessful();
 });
+
+test('the deployment check refuses a configuration that never sends any e-mail', function (string $mailer) {
+    app()->detectEnvironment(fn () => 'production');
+
+    config([
+        'app.debug' => false,
+        'app.url' => 'https://support.exemple.fr',
+        'session.secure' => true,
+        'database.connections.'.config('database.default').'.username' => 'triage',
+        'security.require_two_factor_for_staff' => true,
+        'mail.default' => $mailer,
+    ]);
+
+    $this->artisan('triage:check-deployment')
+        ->expectsOutputToContain('Les e-mails partent vraiment')
+        ->expectsOutputToContain('1 point(s) à corriger')
+        ->assertFailed();
+})->with(['log', 'array']);
 
 test('demonstration accounts are only seeded on a development machine', function (string $environment, bool $seeded) {
     app()->detectEnvironment(fn () => $environment);

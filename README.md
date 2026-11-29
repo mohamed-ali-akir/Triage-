@@ -248,7 +248,8 @@ php artisan triage:check-deployment   # échoue tant que la configuration n'est 
 ```
 
 La commande vérifie le mode débogage, HTTPS, le cookie de session, le compte de la base de
-données, les comptes de démonstration et la double authentification du support. L'audit de
+données, les comptes de démonstration, la double authentification du support et l'envoi réel
+des e-mails. L'audit de
 sécurité, les corrections et les limites connues sont dans [docs/SECURITE.md](docs/SECURITE.md).
 
 | Variable | Rôle | Valeur par défaut |
