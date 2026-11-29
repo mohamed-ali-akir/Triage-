@@ -28,8 +28,7 @@ class PurgeOldTickets extends Command
                 $query
                     ->where(fn (Builder $closed) => $closed->where('status', TicketStatus::Closed)->where('closed_at', '<', $limit))
                     ->orWhere(fn (Builder $resolved) => $resolved->where('status', TicketStatus::Resolved)->where('resolved_at', '<', $limit));
-            })
-            ->get();
+            });
 
         if ($this->option('dry-run')) {
             $this->info("{$tickets->count()} ticket(s) clos ou résolus depuis plus de {$months} mois seraient anonymisés.");
@@ -37,11 +36,16 @@ class PurgeOldTickets extends Command
             return self::SUCCESS;
         }
 
-        foreach ($tickets as $ticket) {
+        $erased = 0;
+
+        // Read by blocks: after a long stop of the scheduler, thousands of tickets
+        // can be waiting, and they must not all sit in memory at once.
+        foreach ($tickets->lazyById(200) as $ticket) {
             $anonymizer->anonymizeTicket($ticket);
+            $erased++;
         }
 
-        $this->info("{$tickets->count()} ticket(s) anonymisé(s).");
+        $this->info("{$erased} ticket(s) anonymisé(s).");
 
         return self::SUCCESS;
     }
