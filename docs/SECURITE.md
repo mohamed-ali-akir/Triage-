@@ -11,8 +11,9 @@ php artisan triage:check-deployment
 ```
 
 La commande vérifie le mode débogage, HTTPS, le cookie de session, le compte de la base de
-données, les comptes de démonstration restés avec leur mot de passe connu, et la double
-authentification du support. Elle échoue tant qu'un point reste à corriger.
+données, les comptes de démonstration restés avec leur mot de passe connu, la double
+authentification du support et l'envoi réel des e-mails. Elle échoue tant qu'un point reste à
+corriger.
 
 Variables à renseigner dans `.env` :
 
@@ -22,6 +23,7 @@ Variables à renseigner dans `.env` :
 | `APP_DEBUG` | `false` |
 | `APP_URL` | une adresse en `https://` |
 | `REQUIRE_2FA_FOR_STAFF` | `true` |
+| `MAIL_MAILER` | un vrai service d'envoi (`smtp` par exemple), pas `log` |
 | `TRUSTED_PROXIES` | l'adresse du proxy placé devant l'application, s'il y en a un |
 | `DB_USERNAME`, `DB_PASSWORD` | un compte réservé à Triage, jamais `root` |
 
