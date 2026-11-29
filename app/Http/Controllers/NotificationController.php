@@ -19,7 +19,7 @@ class NotificationController extends Controller
      * Mark one notification as read, then open the ticket it is about.
      * The lookup goes through the current user, so nobody can open someone else's notification.
      */
-    public function show(Request $request, string $notification): RedirectResponse
+    public function open(Request $request, string $notification): RedirectResponse
     {
         $notification = $request->user()->notifications()->findOrFail($notification);
 

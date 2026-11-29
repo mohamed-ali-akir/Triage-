@@ -49,7 +49,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
-    Route::get('/notifications/{notification}', [NotificationController::class, 'show'])->name('notifications.show');
+    // POST, not GET: opening a notification marks it as read, and a page that is only
+    // looked at (or loaded in advance by the browser) must never change anything.
+    Route::post('/notifications/{notification}', [NotificationController::class, 'open'])->name('notifications.open');
 
     Route::prefix('admin')->name('admin.')->middleware('can:access-admin')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
