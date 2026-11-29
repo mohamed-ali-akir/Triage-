@@ -295,7 +295,7 @@ cinq dont une fragile.
 ## 13. Livrables
 
 - Le code source, testé et analysé.
-- `README.md` : présentation, installation, variables `.env`, files d'attente, comptes de démonstration.
+- `README.md` : présentation et installation rapide ; `docs/INSTALLATION.md` : variables `.env`, files d'attente, comptes de démonstration.
 - `docs/CAHIER_DES_CHARGES.md`, `docs/DECISIONS.md`, `docs/MODELE_DONNEES.md`, `docs/RGPD.md`, `docs/API.md`.
 - `docs/evaluations/` : rapports d'évaluation de l'IA.
 - Un seeder de démonstration.
