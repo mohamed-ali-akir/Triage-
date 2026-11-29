@@ -58,3 +58,8 @@ langue, et un fichier de traduction avec une seule langue ajouterait un détour 
 apporter. Le dossier `lang/fr` ne contient que les messages du framework (validation,
 authentification, pagination), comme l'explique la décision D17. Si une deuxième langue devenait
 nécessaire, ces textes passeraient alors dans `lang/`.
+
+L'application Android suit la convention d'Android : les textes de ses écrans sont dans
+`mobile/app/src/main/res/values/strings.xml`, ce qui permettrait d'ajouter une langue par un
+simple dossier `values-en`. Les messages d'erreur de l'API viennent du module `core`, en Kotlin
+pur sans ressources Android, et restent écrits dans `ApiResult.kt`.

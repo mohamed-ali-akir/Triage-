@@ -34,6 +34,8 @@ app/src/main/java/fr/triage/mobile/
     ├── login/                 écran de connexion
     ├── tickets/               liste des tickets assignés
     └── ticket/                détail, statut, discussion, réponse
+
+app/src/main/res/values/strings.xml   tous les textes affichés par les écrans
 ```
 
 Chaque écran suit le même schéma : un `ViewModel` expose un état immuable (`StateFlow`), l'écran
@@ -156,7 +158,9 @@ niveau.
 ## Limites connues
 
 - Pas de mode hors connexion : sans réseau, l'application affiche une erreur.
-- La liste n'affiche que la première page (20 tickets).
+- La liste lit les tickets par pages de 20 : le bouton en bas de liste charge les suivants.
+- La version publiée (réduite par R8) est compilée par la CI mais jamais lancée : le test sur
+  émulateur utilise la version de débogage, qui accepte le HTTP du serveur de test.
 - Le jeton est chiffré par une clé du Keystore Android, mais il reste utilisable par quiconque
   déverrouille le téléphone : il expire au bout de 7 jours et un changement de mot de passe le révoque.
 - Pas de notifications push.
