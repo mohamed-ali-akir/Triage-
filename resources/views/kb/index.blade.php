@@ -40,5 +40,10 @@
                 </li>
             @endforeach
         </ul>
+
+        {{-- The whole list is paginated; a search returns its 20 best articles on one page. --}}
+        @if ($articles instanceof \Illuminate\Contracts\Pagination\Paginator)
+            <div class="mt-4">{{ $articles->links() }}</div>
+        @endif
     @endif
 </x-layouts.app>

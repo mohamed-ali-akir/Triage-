@@ -154,3 +154,25 @@ test('a message from the technician does not change a waiting ticket', function 
 
     expect($waiting->refresh()->status)->toBe(TicketStatus::WaitingUser);
 });
+
+test('a long thread shows its latest messages first, the older ones on request', function () {
+    foreach (range(1, 55) as $number) {
+        TicketMessage::factory()->for($this->ticket)->for($this->requester, 'author')
+            ->create(['body' => "Message numéro {$number}.", 'created_at' => now()->subMinutes(60 - $number)]);
+    }
+
+    $thread = Livewire::actingAs($this->requester)->test(TicketThread::class, ['ticket' => $this->ticket])
+        ->assertViewHas('messages', fn ($messages) => $messages->count() === 50
+            && $messages->first()->body === 'Message numéro 6.'
+            && $messages->last()->body === 'Message numéro 55.')
+        ->assertSee('Afficher les messages précédents (5)');
+
+    $thread->call('showEarlier')
+        ->assertViewHas('messages', fn ($messages) => $messages->count() === 55 && $messages->first()->body === 'Message numéro 1.')
+        ->assertDontSee('Afficher les messages précédents');
+});
+
+test('the browser cannot ask for the whole thread at once', function () {
+    Livewire::actingAs($this->requester)->test(TicketThread::class, ['ticket' => $this->ticket])
+        ->set('shown', 1000000);
+})->throws(Exception::class);

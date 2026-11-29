@@ -3,6 +3,13 @@
 
     {{-- Refresh the messages regularly so that both sides see new answers. --}}
     <div wire:poll.15s class="space-y-4">
+        @if ($earlierCount > 0)
+            <button type="button" wire:click="showEarlier"
+                    class="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50">
+                Afficher les messages précédents ({{ $earlierCount }})
+            </button>
+        @endif
+
         @forelse ($messages as $message)
             <article wire:key="message-{{ $message->id }}"
                      @class([
