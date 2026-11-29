@@ -21,7 +21,7 @@ class KbController extends Controller
         $query = Str::limit(trim((string) $request->string('q')), 150, '');
 
         $articles = $query === ''
-            ? KbArticle::query()->visibleTo($user)->with('category')->orderBy('title')->get()
+            ? KbArticle::query()->visibleTo($user)->with('category')->orderBy('title')->paginate(20)
             : $search->search($query, limit: 20, publicOnly: ! $user->isStaff())->load('category');
 
         return view('kb.index', ['articles' => $articles, 'query' => $query]);
