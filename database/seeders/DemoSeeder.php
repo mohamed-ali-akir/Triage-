@@ -40,6 +40,16 @@ class DemoSeeder extends Seeder
 
     public function run(): void
     {
+        // Demonstration accounts use a well-known password. They are created on a
+        // development machine or in the tests only: any other environment (production,
+        // but also "staging" or a misspelt name) gets none, even when this seeder is
+        // called by name with "db:seed --class=DemoSeeder".
+        if (! app()->environment('local', 'testing')) {
+            $this->command?->warn('Données de démonstration ignorées : elles sont réservées au développement.');
+
+            return;
+        }
+
         // Deliver notifications immediately instead of queueing them, so that the
         // demo shows them even before a queue worker is started.
         config(['queue.default' => 'sync']);

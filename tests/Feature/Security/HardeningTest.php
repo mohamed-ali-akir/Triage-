@@ -169,3 +169,10 @@ describe('the security journal', function () {
             ->not->toContain('mot-de-passe-provisoire');
     });
 });
+
+test('the API does not invite other websites to call it from a browser', function () {
+    $fromAnotherSite = ['Origin' => 'https://autre-site.example', 'Access-Control-Request-Method' => 'POST'];
+
+    $this->withHeaders($fromAnotherSite)->options('/api/v1/login')->assertHeaderMissing('Access-Control-Allow-Origin');
+    $this->withHeaders($fromAnotherSite)->getJson('/api/v1/me')->assertHeaderMissing('Access-Control-Allow-Origin');
+});

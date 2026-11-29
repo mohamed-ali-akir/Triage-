@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\Api\V1\AuthController;
 use App\Models\User;
 use App\Services\Kb\FullTextKbSearch;
 use App\Services\Kb\KbSearch;
@@ -96,7 +97,10 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('access-admin', fn (User $user): bool => $user->isAdmin());
         Gate::define('view-queue', fn (User $user): bool => $user->isStaff());
-        // The mobile application is a tool for technicians only.
-        Gate::define('use-mobile-api', fn (User $user): bool => $user->isTechnician() && $user->is_active && $user->pendingSecurityStep() === null);
+        // The mobile application is a tool for technicians only, opened by a token made for it.
+        Gate::define('use-mobile-api', fn (User $user): bool => $user->isTechnician()
+            && $user->is_active
+            && $user->pendingSecurityStep() === null
+            && $user->tokenCan(AuthController::TOKEN_ABILITY));
     }
 }

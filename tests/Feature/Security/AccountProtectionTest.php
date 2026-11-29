@@ -272,3 +272,33 @@ test('the mobile application says nothing about an account before the second fac
         ->assertUnprocessable()
         ->assertJsonValidationErrors('code');
 });
+
+test('the current password cannot be guessed without limit from an open session', function () {
+    $user = User::factory()->create();
+
+    foreach (range(1, 5) as $attempt) {
+        $this->actingAs($user)->post('/user/confirm-password', ['password' => 'mauvais'])->assertSessionHasErrors('password');
+    }
+
+    $this->actingAs($user)->post('/user/confirm-password', ['password' => 'mauvais'])->assertTooManyRequests();
+
+    // The form that changes the password asks for the current one too: same counter.
+    $this->actingAs($user)->put('/user/password', [
+        'current_password' => 'mauvais',
+        'password' => 'new-secret-password',
+        'password_confirmation' => 'new-secret-password',
+    ])->assertTooManyRequests();
+
+    // The limit is per account: a colleague is not blocked.
+    $this->actingAs(User::factory()->create())->post('/user/confirm-password', ['password' => 'password'])->assertSessionHasNoErrors();
+});
+
+test('the token of a reset link cannot be guessed without limit', function () {
+    $attempt = ['email' => 'quelqu-un@exemple.fr', 'token' => 'au-hasard', 'password' => 'new-secret-password', 'password_confirmation' => 'new-secret-password'];
+
+    foreach (range(1, 5) as $try) {
+        $this->post('/reset-password', $attempt)->assertSessionHasErrors();
+    }
+
+    $this->post('/reset-password', $attempt)->assertTooManyRequests();
+});
