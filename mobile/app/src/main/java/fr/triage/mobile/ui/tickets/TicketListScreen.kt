@@ -18,6 +18,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,9 +28,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.triage.mobile.R
 import fr.triage.mobile.core.api.TicketDto
 import fr.triage.mobile.ui.LateBadge
 import fr.triage.mobile.ui.PriorityBadge
@@ -54,10 +57,10 @@ fun TicketListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Mes tickets") },
+                title = { Text(stringResource(R.string.tickets_title)) },
                 actions = {
-                    TextButton(onClick = viewModel::refresh) { Text("Actualiser") }
-                    TextButton(onClick = viewModel::logout) { Text("Déconnexion") }
+                    TextButton(onClick = viewModel::refresh) { Text(stringResource(R.string.refresh)) }
+                    TextButton(onClick = viewModel::logout) { Text(stringResource(R.string.logout)) }
                 },
             )
         },
@@ -75,7 +78,7 @@ fun TicketListScreen(
                     Message(state.error.orEmpty(), isError = true, modifier = Modifier.align(Alignment.Center))
 
                 state.tickets.isEmpty() ->
-                    Message("Aucun ticket ne vous est assigné.", isError = false, modifier = Modifier.align(Alignment.Center))
+                    Message(stringResource(R.string.tickets_empty), isError = false, modifier = Modifier.align(Alignment.Center))
 
                 else -> LazyColumn(
                     contentPadding = PaddingValues(16.dp),
@@ -83,6 +86,11 @@ fun TicketListScreen(
                 ) {
                     items(state.tickets, key = { it.id }) { ticket ->
                         TicketCard(ticket, onClick = { onTicketClick(ticket.id) })
+                    }
+
+                    // The API answers 20 tickets per page: the next ones are read on demand.
+                    item(key = "footer") {
+                        ListFooter(state, onLoadMore = viewModel::loadMore)
                     }
                 }
             }
@@ -99,6 +107,26 @@ private fun Message(text: String, isError: Boolean, modifier: Modifier = Modifie
     )
 }
 
+/** The error of the last call, and the button that reads the next page (or tries again). */
+@Composable
+private fun ListFooter(state: TicketListUiState, onLoadMore: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+
+        when {
+            state.isLoadingMore -> CircularProgressIndicator()
+
+            state.hasMore -> OutlinedButton(onClick = onLoadMore, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.tickets_load_more, state.tickets.size, state.total))
+            }
+        }
+    }
+}
+
 @Composable
 private fun TicketCard(ticket: TicketDto, onClick: () -> Unit) {
     Card(
@@ -110,7 +138,7 @@ private fun TicketCard(ticket: TicketDto, onClick: () -> Unit) {
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
-                text = "#${ticket.id} — ${ticket.title}",
+                text = stringResource(R.string.tickets_card_title, ticket.id, ticket.title),
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -119,7 +147,7 @@ private fun TicketCard(ticket: TicketDto, onClick: () -> Unit) {
             Spacer(Modifier.height(4.dp))
 
             Text(
-                text = "${ticket.requester.name} · ${formatDate(ticket.createdAt)}",
+                text = stringResource(R.string.tickets_card_subtitle, ticket.requester.name, formatDate(ticket.createdAt)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary,
             )
