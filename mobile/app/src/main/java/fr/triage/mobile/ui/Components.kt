@@ -8,7 +8,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import fr.triage.mobile.R
 
 /** A small rounded label, like the badges of the web application. */
 @Composable
@@ -42,5 +44,5 @@ fun PriorityBadge(value: String, label: String) {
 
 @Composable
 fun LateBadge() {
-    Badge("En retard", background = Color(0xFFFEE2E2), content = Color(0xFFB91C1C))
+    Badge(stringResource(R.string.badge_late), background = Color(0xFFFEE2E2), content = Color(0xFFB91C1C))
 }

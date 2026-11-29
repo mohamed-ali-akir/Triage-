@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Release build: HTTPS only, with the certificates the phone trusts.
+    The debug build replaces this file (src/debug/res/xml) to accept plain HTTP.
+    The certificate of the Triage server is also pinned by OkHttp (ApiFactory).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

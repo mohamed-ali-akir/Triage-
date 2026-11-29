@@ -1,0 +1,42 @@
+name: Audit des dépendances
+
+# Dependabot reads the advisories once a week for Composer and npm: a flaw published the day
+# after its run waits up to six days. This workflow checks the lock files every morning, even
+# when nobody pushes, and fails (an e-mail to the owner) as soon as a known flaw affects them.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  composer:
+    name: Failles connues (Composer)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      # Reads composer.lock only: nothing is installed, no package script runs.
+      - run: composer audit --locked --no-interaction
+
+  npm:
+    name: Failles connues (npm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      # Reads package-lock.json only, with the same threshold as the CI.
+      - run: npm audit --audit-level=high --package-lock-only

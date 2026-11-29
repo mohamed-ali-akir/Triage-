@@ -32,8 +32,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.triage.mobile.R
 import fr.triage.mobile.core.api.MessageDto
 import fr.triage.mobile.core.api.TicketDto
 import fr.triage.mobile.ui.Badge
@@ -60,9 +62,14 @@ fun TicketDetailScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(state.ticket?.let { "Ticket #${it.id}" } ?: "Ticket") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Retour") } },
-                actions = { TextButton(onClick = viewModel::load) { Text("Actualiser") } },
+                title = {
+                    Text(
+                        state.ticket?.let { stringResource(R.string.ticket_title_number, it.id) }
+                            ?: stringResource(R.string.ticket_title),
+                    )
+                },
+                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } },
+                actions = { TextButton(onClick = viewModel::load) { Text(stringResource(R.string.refresh)) } },
             )
         },
     ) { padding ->
@@ -80,7 +87,7 @@ fun TicketDetailScreen(
 
                 ticket == null ->
                     Text(
-                        text = state.error ?: "Ce ticket est introuvable.",
+                        text = state.error ?: stringResource(R.string.ticket_not_found),
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier
                             .align(Alignment.Center)
@@ -125,7 +132,7 @@ private fun TicketContent(
         if (ticket.allowedStatuses.isNotEmpty()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Changer le statut", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.ticket_change_status), style = MaterialTheme.typography.titleSmall)
 
                     ticket.allowedStatuses.forEach { status ->
                         OutlinedButton(
@@ -140,10 +147,10 @@ private fun TicketContent(
             }
         }
 
-        item { Text("Discussion", style = MaterialTheme.typography.titleSmall) }
+        item { Text(stringResource(R.string.ticket_discussion), style = MaterialTheme.typography.titleSmall) }
 
         if (ticket.messages.isEmpty()) {
-            item { Text("Aucun message pour le moment.", color = MaterialTheme.colorScheme.secondary) }
+            item { Text(stringResource(R.string.ticket_no_message), color = MaterialTheme.colorScheme.secondary) }
         }
 
         items(ticket.messages, key = { it.id }) { message -> MessageCard(message) }
@@ -186,10 +193,10 @@ private fun Summary(ticket: TicketDto) {
 
             Text(
                 text = listOfNotNull(
-                    "Demandeur : ${ticket.requester.name}",
-                    ticket.category?.let { "Catégorie : ${it.name}" },
-                    "Créé le ${formatDate(ticket.createdAt)}",
-                    ticket.resolveDeadline?.let { "Échéance : ${formatDate(it)}" },
+                    stringResource(R.string.ticket_requester, ticket.requester.name),
+                    ticket.category?.let { stringResource(R.string.ticket_category, it.name) },
+                    stringResource(R.string.ticket_created_at, formatDate(ticket.createdAt)),
+                    ticket.resolveDeadline?.let { stringResource(R.string.ticket_deadline, formatDate(it)) },
                 ).joinToString("\n"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary,
@@ -218,7 +225,7 @@ private fun MessageCard(message: MessageDto) {
                     color = MaterialTheme.colorScheme.secondary,
                 )
                 if (message.isInternal) {
-                    Badge("Note interne", background = Color(0xFFFEF3C7), content = Color(0xFF92400E))
+                    Badge(stringResource(R.string.ticket_internal_note), background = Color(0xFFFEF3C7), content = Color(0xFF92400E))
                 }
             }
 
@@ -242,14 +249,14 @@ private fun ReplyForm(
         OutlinedTextField(
             value = draft,
             onValueChange = onDraftChange,
-            label = { Text("Votre message") },
+            label = { Text(stringResource(R.string.ticket_reply_label)) },
             minLines = 3,
             modifier = Modifier.fillMaxWidth(),
         )
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = isInternal, onCheckedChange = onInternalChange)
-            Text("Note interne (invisible du demandeur)", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.ticket_reply_internal), style = MaterialTheme.typography.bodyMedium)
         }
 
         Button(
@@ -257,7 +264,7 @@ private fun ReplyForm(
             enabled = !isWorking && draft.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(if (isWorking) "Envoi…" else "Envoyer")
+            Text(stringResource(if (isWorking) R.string.ticket_reply_sending else R.string.ticket_reply_send))
         }
     }
 }

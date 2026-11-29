@@ -58,8 +58,9 @@ changement sans trace. Cette table servira aussi aux statistiques de la phase 4.
 ### D09 — Contrôleurs classiques pour les CRUD, Livewire pour les écrans interactifs
 
 Les CRUD (tickets, comptes, catégories) suivent le schéma MVC habituel : route, contrôleur,
-Form Request, vue Blade. Livewire est réservé aux deux écrans qui gagnent à se mettre à jour
-sans recharger la page : la file du technicien (filtres) et le fil de discussion.
+Form Request, vue Blade. Livewire est réservé aux parties qui gagnent à se mettre à jour sans
+recharger la page : la file du technicien (filtres), le fil de discussion et le champ « Titre »
+du nouveau ticket, qui suggère des articles du centre d'aide (D83).
 
 ### D10 — Classes d'action pour la logique partagée
 
@@ -113,7 +114,10 @@ messages absents retombent sur l'anglais (`APP_FALLBACK_LOCALE`).
 
 Les tests tournent sur SQLite (rapide) et sur MySQL (base de production), car les deux moteurs
 n'ont pas le même comportement. `composer audit` fait échouer la CI si une dépendance a une
-faille connue, et Dependabot propose les mises à jour chaque semaine.
+faille connue. Dependabot propose les mises à jour chaque semaine pour Composer et npm, chaque
+mois pour Gradle et les actions GitHub. Comme une faille peut être publiée le lendemain de son
+passage, le workflow `audit.yml` relit aussi `composer.lock` et `package-lock.json` chaque matin,
+même sans poussée, et échoue dès qu'une faille connue les touche.
 
 ### D19 — Gates pour les zones, Policies pour les tickets
 
@@ -420,8 +424,9 @@ de `try/catch`, et un jeton refusé par le serveur ramène automatiquement à l'
 ### D62 — Seul le jeton est stocké sur le téléphone
 
 Le mot de passe sert une fois, pour obtenir le jeton, puis il est oublié. Le jeton est dans le
-stockage privé de l'application, exclu des sauvegardes Android. Le HTTP non chiffré n'est
-accepté que dans la version de débogage ; une version publiée exige HTTPS.
+stockage privé de l'application, exclu des sauvegardes Android et du transfert vers un nouveau
+téléphone. Le HTTP non chiffré n'est accepté que dans la version de débogage ; une version
+publiée exige HTTPS et l'empreinte du certificat du serveur, sinon elle ne se compile pas.
 
 ### D63 — Un test de bout en bout sur émulateur
 

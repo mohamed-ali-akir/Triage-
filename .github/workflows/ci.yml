@@ -126,7 +126,7 @@ jobs:
   mobile:
     name: Application mobile (tests et compilation)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: mobile
@@ -148,8 +148,28 @@ jobs:
       - name: Tests du client de l'API (Kotlin pur)
         run: ./gradlew :core:test --no-daemon
 
+      - name: Tests des écrans (ViewModels, sur la JVM)
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
       - name: Compilation de l'application Android
         run: ./gradlew :app:assembleDebug --no-daemon
+
+      # The release build must refuse the default address (plain HTTP, no certificate pin).
+      - name: La version publiée refuse le HTTP et l'absence d'épinglage
+        run: |
+          if ./gradlew :app:assembleRelease --no-daemon > release-refusee.log 2>&1; then
+            echo "assembleRelease aurait dû échouer avec l'adresse HTTP par défaut"
+            exit 1
+          fi
+          grep -F "La version release doit utiliser HTTPS" release-refusee.log
+          grep -F "La version release doit épingler le certificat" release-refusee.log
+
+      # With an HTTPS address and a pin it builds, shrunk by R8: a missing R8 rule fails here.
+      - name: Compilation de la version publiée (HTTPS, épinglage, R8)
+        run: >-
+          ./gradlew :app:assembleRelease --no-daemon
+          -Ptriage.apiBaseUrl=https://support.exemple.fr/api/v1/
+          -Ptriage.certificatePins=sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
 
   mobile-emulator:
     name: Application mobile sur émulateur (parcours complet)

@@ -18,6 +18,9 @@ data class LoginUiState(
     // Shown once the server says this account uses two-factor authentication.
     val needsCode: Boolean = false,
     val isLoading: Boolean = false,
+    // An e-mail address or a password is missing: the screen shows its own message.
+    val credentialsMissing: Boolean = false,
+    // A message from the server or from the API client, already in French.
     val error: String? = null,
     val isLoggedIn: Boolean = false,
 )
@@ -29,11 +32,11 @@ class LoginViewModel(
     private val _state = MutableStateFlow(LoginUiState())
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
 
-    fun onEmailChange(value: String) = _state.update { it.copy(email = value, error = null) }
+    fun onEmailChange(value: String) = _state.update { it.copy(email = value, error = null, credentialsMissing = false) }
 
-    fun onPasswordChange(value: String) = _state.update { it.copy(password = value, error = null) }
+    fun onPasswordChange(value: String) = _state.update { it.copy(password = value, error = null, credentialsMissing = false) }
 
-    fun onCodeChange(value: String) = _state.update { it.copy(code = value, error = null) }
+    fun onCodeChange(value: String) = _state.update { it.copy(code = value, error = null, credentialsMissing = false) }
 
     fun submit() {
         val current = _state.value
@@ -43,11 +46,11 @@ class LoginViewModel(
         }
 
         if (current.email.isBlank() || current.password.isBlank()) {
-            _state.update { it.copy(error = "Saisissez votre adresse e-mail et votre mot de passe.") }
+            _state.update { it.copy(credentialsMissing = true, error = null) }
             return
         }
 
-        _state.update { it.copy(isLoading = true, error = null) }
+        _state.update { it.copy(isLoading = true, error = null, credentialsMissing = false) }
 
         viewModelScope.launch {
             val result = authRepository.login(current.email, current.password, deviceName, current.code)
