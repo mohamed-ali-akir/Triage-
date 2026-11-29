@@ -1,6 +1,7 @@
 package fr.triage.mobile
 
 import android.graphics.Bitmap
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -83,9 +84,15 @@ class TechnicianJourneyTest {
         }
     }
 
+    /** On a timeout, the screen at that moment is saved too: it shows the message the app displayed. */
     private fun waitForText(text: String, substring: Boolean = false) {
-        composeRule.waitUntil(timeoutMillis = 20_000) {
-            composeRule.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+        try {
+            composeRule.waitUntil(timeoutMillis = 20_000) {
+                composeRule.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (timeout: ComposeTimeoutException) {
+            capture("echec-en-attendant-$text")
+            throw timeout
         }
     }
 }
