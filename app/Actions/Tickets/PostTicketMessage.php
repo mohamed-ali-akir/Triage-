@@ -3,6 +3,7 @@
 namespace App\Actions\Tickets;
 
 use App\Enums\TicketStatus;
+use App\Exceptions\InvalidTicketTransition;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
 use App\Models\User;
@@ -36,7 +37,12 @@ class PostTicketMessage
 
             // The technician was waiting for this answer: the ticket goes back to work.
             if ($this->isAwaitedAnswer($ticket, $author, $isInternal)) {
-                $this->workflow->transition($ticket, TicketStatus::InProgress, $author);
+                try {
+                    $this->workflow->transition($ticket, TicketStatus::InProgress, $author);
+                } catch (InvalidTicketTransition) {
+                    // Another answer arrived first and already sent the ticket back to work:
+                    // this message is kept, there is nothing left to change.
+                }
             }
 
             return $message;
