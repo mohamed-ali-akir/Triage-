@@ -4,6 +4,7 @@ namespace App\Services\Kb;
 
 use App\Models\KbArticle;
 use App\Services\Text\Keywords;
+use App\Support\Ranking;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
@@ -44,13 +45,7 @@ class KeywordKbSearch implements KbSearch
         }
 
         // Best score first; articles with the same score keep their original order.
-        arsort($scores);
-        $bestIds = array_slice(array_keys($scores), 0, $limit);
-
-        return $articles
-            ->filter(fn (KbArticle $article): bool => in_array($article->id, $bestIds, true))
-            ->sortBy(fn (KbArticle $article): int|false => array_search($article->id, $bestIds, true))
-            ->values();
+        return Ranking::best($articles, $scores, $limit);
     }
 
     /**
