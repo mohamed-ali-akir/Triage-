@@ -62,13 +62,16 @@ php artisan serve --host=0.0.0.0            # écouter sur le réseau local
 
 Remplacez `192.168.1.20` par l'adresse de votre ordinateur. L'adresse doit finir par `/`.
 
-Le HTTP non chiffré n'est accepté que dans la version de débogage. Une version publiée doit
-utiliser HTTPS.
+Le HTTP non chiffré n'est accepté que dans la version de débogage
+(`app/src/debug/res/xml/network_security_config.xml`). La version publiée le refuse
+(`app/src/main/res/xml/network_security_config.xml`).
 
-### Épinglage du certificat (facultatif)
+### Version publiée : HTTPS et épinglage obligatoires
 
-Pour une version publiée, l'application peut n'accepter que le certificat du serveur Triage,
-même si le téléphone en approuve d'autres (réseau wifi piégé, proxy d'interception) :
+La version publiée (`assembleRelease`, `bundleRelease`) refuse de se compiler sans une adresse
+en `https://` et sans empreinte du certificat du serveur : l'adresse par défaut, en HTTP, ne
+sert qu'à l'émulateur. Avec l'épinglage, l'application n'accepte que le certificat du serveur
+Triage, même si le téléphone en approuve d'autres (réseau wifi piégé, proxy d'interception).
 
 ```bash
 ./gradlew :app:assembleRelease \
@@ -76,17 +79,37 @@ même si le téléphone en approuve d'autres (réseau wifi piégé, proxy d'inte
   -Ptriage.certificatePins=sha256/AAAA...=,sha256/BBBB...=
 ```
 
-Donnez deux empreintes (le certificat actuel et le suivant) : si le certificat change sans que
-l'application connaisse la nouvelle empreinte, elle ne peut plus se connecter.
+L'empreinte d'un certificat se calcule à partir de sa clé publique :
+
+```bash
+openssl s_client -connect support.exemple.fr:443 -servername support.exemple.fr < /dev/null 2> /dev/null \
+  | openssl x509 -pubkey -noout \
+  | openssl pkey -pubin -outform der \
+  | openssl dgst -sha256 -binary \
+  | openssl base64
+```
+
+Donnez deux empreintes : celle du certificat actuel et celle d'une clé de secours (ou de
+l'autorité intermédiaire). Si le certificat change sans que l'application connaisse la
+nouvelle empreinte, elle ne peut plus se connecter.
+
+La version publiée est aussi réduite par R8 (code inutilisé retiré, noms raccourcis). Les
+bibliothèques apportent leurs propres règles ; `app/proguard-rules.pro` garde ce que Retrofit
+et kotlinx.serialization lisent par réflexion (l'interface de l'API et les objets JSON).
 
 ## Tests
 
 ```bash
-./gradlew :core:test
+./gradlew :core:test :app:testDebugUnitTest
 ```
 
 Les tests de `core` utilisent un faux serveur (MockWebServer) : requêtes envoyées, lecture des
 réponses, traduction de chaque erreur (401, 403, 404, 422, 429, panne réseau).
+
+Ceux de `app` vérifient les trois `ViewModel` sur la JVM, sans émulateur, avec une fausse API :
+champs manquants, code de double authentification, double appui, pages suivantes de la liste,
+changement de statut, envoi d'une note interne, session expirée. Lancez `testDebugUnitTest` et
+non `test` : la variante release refuse de se compiler sans adresse HTTPS (voir plus haut).
 
 Un test supplémentaire fait un parcours complet contre un **vrai** serveur Triage, pour vérifier
 que le Kotlin et le Laravel s'accordent. Il est ignoré tant que l'adresse n'est pas donnée :
@@ -117,7 +140,7 @@ Le test enregistre une capture d'écran à chaque étape. La CI les publie dans 
 - **Le serveur décide de ce qui est permis.** Le détail d'un ticket contient `allowed_statuses` ;
   l'application affiche un bouton par entrée. La machine à états n'est pas recopiée en Kotlin.
 - **Seul le jeton est stocké**, jamais le mot de passe : il est chiffré par une clé du Keystore
-  Android (`KeystoreTokenStore`), puis rangé dans le stockage privé de l'application. La sauvegarde automatique Android est désactivée pour cette application.
+  Android (`KeystoreTokenStore`), puis rangé dans le stockage privé de l'application. La sauvegarde automatique Android est désactivée pour cette application, comme le transfert vers un nouveau téléphone (`data_extraction_rules.xml`).
 - **Les erreurs ne font jamais planter l'application.** Chaque appel renvoie un `ApiResult` :
   une valeur, ou une erreur avec un message à afficher. Un jeton refusé ramène à l'écran de connexion.
 - **Pas de bibliothèque d'injection de dépendances.** `AppContainer` crée les trois objets

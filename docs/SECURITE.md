@@ -53,7 +53,7 @@ Variables à renseigner dans `.env` :
 |---|---|---|---|---|
 | 9 | Un jeton mobile ouvrait tous les tickets | L'API n'ouvre que les tickets assignés au technicien | `TicketPolicy::accessFromMobile`, `routes/api.php` | `TicketApiTest` |
 | 10 | `role` et `is_active` assignables en masse | Retirés des champs assignables ; l'administration les affecte explicitement | `User`, `Admin/UserController` | `AccountProtectionTest` |
-| 11 | Jeton mobile en clair, valable 30 jours, jamais purgé | Chiffré par le Keystore Android, 7 jours, purge quotidienne des jetons expirés, épinglage de certificat en option | `KeystoreTokenStore`, `ApiFactory`, `routes/console.php` | `CertificatePinningTest`, test sur émulateur |
+| 11 | Jeton mobile en clair, valable 30 jours, jamais purgé | Chiffré par le Keystore Android, 7 jours, purge quotidienne des jetons expirés, épinglage de certificat exigé par la version publiée | `KeystoreTokenStore`, `ApiFactory`, `routes/console.php`, `mobile/app/build.gradle.kts` | `CertificatePinningTest`, test sur émulateur, étape « La version publiée refuse le HTTP » de la CI |
 | 12 | La purge RGPD oubliait les tickets résolus jamais clos, et le nom d'une personne effacée restait dans les tickets des autres | Les tickets résolus sont purgés ; le nom et l'adresse sont retirés partout | `PurgeOldTickets`, `TicketAnonymizer` | `RetentionTest` |
 | 13 | Le fil de discussion ne revérifiait pas le droit de lecture | Vérifié à chaque rafraîchissement | `TicketThread::render()` | `HardeningTest` |
 | 14 | Pas de journal d'audit ; mot de passe choisi par l'administrateur sans changement forcé | Journal de sécurité ; un mot de passe provisoire doit être remplacé à la première connexion | `Audit`, `EnsureAccountIsSecured` | `HardeningTest`, `AccountProtectionTest` |
@@ -131,8 +131,9 @@ le serveur.
 - **Le jeton mobile reste utilisable par qui déverrouille le téléphone.** Le chiffrement protège
   d'une copie du stockage, pas d'un téléphone déverrouillé. D'où les 7 jours et la révocation
   au changement de mot de passe.
-- **L'épinglage de certificat est une option de compilation**, pas un réglage par défaut : il
-  faut connaître l'empreinte du certificat du serveur.
+- **L'épinglage de certificat se donne à la compilation**, pas dans le code : il faut connaître
+  l'empreinte du certificat du serveur. La version publiée refuse de se compiler sans elle ; la
+  version de débogage s'en passe, pour parler au serveur de développement.
 - **Le temps de réponse est égalisé, pas identique.** « Mot de passe oublié » et la connexion font
   le même travail coûteux pour un compte connu ou inconnu, mais quelques écritures en base
   diffèrent encore. L'écart est de l'ordre de la milliseconde, noyé dans celui du réseau.
