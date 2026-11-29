@@ -116,8 +116,8 @@ Le test enregistre une capture d'écran à chaque étape. La CI les publie dans 
 
 - **Le serveur décide de ce qui est permis.** Le détail d'un ticket contient `allowed_statuses` ;
   l'application affiche un bouton par entrée. La machine à états n'est pas recopiée en Kotlin.
-- **Seul le jeton est stocké**, dans le stockage privé de l'application (`SharedPreferences`),
-  jamais le mot de passe. La sauvegarde automatique Android est désactivée pour cette application.
+- **Seul le jeton est stocké**, jamais le mot de passe : il est chiffré par une clé du Keystore
+  Android (`KeystoreTokenStore`), puis rangé dans le stockage privé de l'application. La sauvegarde automatique Android est désactivée pour cette application.
 - **Les erreurs ne font jamais planter l'application.** Chaque appel renvoie un `ApiResult` :
   une valeur, ou une erreur avec un message à afficher. Un jeton refusé ramène à l'écran de connexion.
 - **Pas de bibliothèque d'injection de dépendances.** `AppContainer` crée les trois objets
@@ -125,8 +125,10 @@ Le test enregistre une capture d'écran à chaque étape. La CI les publie dans 
 
 ## Versions
 
-Les versions sont dans `gradle/libs.versions.toml`. Elles forment un ensemble stable (fin 2024).
-Android Studio propose de les mettre à jour avec son assistant de mise à niveau.
+Les versions sont dans `gradle/libs.versions.toml`. Elles ont été choisies ensemble fin 2024 et
+n'ont pas été mises à jour depuis : Dependabot propose les nouvelles versions chaque mois
+(`.github/dependabot.yml`), et Android Studio sait les appliquer avec son assistant de mise à
+niveau.
 
 ## Limites connues
 
