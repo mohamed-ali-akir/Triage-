@@ -64,8 +64,10 @@ liste des utilisateurs. Elle ne reconnaît pas le nom d'une personne extérieure
 supprime pas. C'est pourquoi le fournisseur doit être encadré par un contrat de sous-traitance
 (article 28 du RGPD), et pourquoi un modèle local reste possible.
 
-Les articles de la base de connaissances sont envoyés tels quels : ils décrivent des
-procédures et ne doivent pas contenir de données personnelles.
+Les articles de la base de connaissances sont envoyés sans anonymisation des noms : ils décrivent
+des procédures et ne doivent pas contenir de données personnelles. Un mot de passe qui s'y
+trouverait est tout de même retiré avant l'envoi, et un article ne peut ni fermer son bloc ni
+en ouvrir un autre dans le prompt (`ReplySuggester`).
 
 ## 4. Durées de conservation
 

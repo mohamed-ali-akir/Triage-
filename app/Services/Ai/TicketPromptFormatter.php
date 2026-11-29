@@ -31,8 +31,9 @@ class TicketPromptFormatter
     /**
      * A ticket must not be able to close its block, nor to forge an article or a candidate
      * block, nor to open any other tag: after this, it contains no angle bracket at all.
+     * The same goes for every other text placed in a prompt (an article of the knowledge base).
      */
-    private function neutraliseTags(string $text): string
+    public function neutraliseTags(string $text): string
     {
         // Look-alike characters first, so that "＜/ticket＞" is treated like "</ticket>".
         $text = str_replace(['＜', '﹤', '＞', '﹥'], ['<', '<', '>', '>'], $text);
