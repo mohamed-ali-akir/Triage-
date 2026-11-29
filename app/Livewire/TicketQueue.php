@@ -89,8 +89,7 @@ class TicketQueue extends Component
 
         return Ticket::query()
             ->with(['requester', 'assignee', 'category', 'pendingSuggestion'])
-            ->when($status !== null, fn (Builder $query) => $query->where('status', $status))
-            ->when($status === null, fn (Builder $query) => $query->where('status', '!=', TicketStatus::Closed))
+            ->inStatusOrNotClosed($status)
             ->when($priority !== null, fn (Builder $query) => $query->where('priority', $priority))
             ->when($this->category !== '', fn (Builder $query) => $query->where('category_id', (int) $this->category))
             ->when($this->scope === 'mine', fn (Builder $query) => $query->where('assignee_id', Auth::id()))
