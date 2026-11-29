@@ -2,6 +2,7 @@
 
 use App\Enums\TicketEventType;
 use App\Enums\TicketStatus;
+use App\Exceptions\InvalidTicketTransition;
 use App\Exceptions\TicketNotAssignable;
 use App\Models\Category;
 use App\Models\Ticket;
@@ -57,6 +58,38 @@ test('another technician can take over a ticket without changing its status', fu
         ->and($ticket->status)->toBe(TicketStatus::InProgress)
         ->and($event->old_value)->toBe((string) $this->technician->id)
         ->and($event->new_value)->toBe((string) $colleague->id);
+});
+
+test('two technicians cannot take the same ticket at the same moment', function () {
+    $ticket = Ticket::factory()->triaged()->create();
+    $colleague = User::factory()->technician()->create();
+    $workflow = app(TicketWorkflow::class);
+
+    // Both pages were opened while the ticket was free: each request holds its own copy of it.
+    $seenByColleague = Ticket::query()->findOrFail($ticket->id);
+
+    $workflow->assign($ticket, $this->technician);
+
+    expect(fn () => $workflow->assign($seenByColleague, $colleague))->toThrow(TicketNotAssignable::class);
+
+    expect($ticket->refresh()->assignee_id)->toBe($this->technician->id)
+        ->and($ticket->events()->where('type', TicketEventType::Assigned)->count())->toBe(1);
+});
+
+test('a status change is judged on the status in the database, not on an old copy', function () {
+    $ticket = Ticket::factory()->assignedTo($this->technician, TicketStatus::InProgress)->create();
+    $workflow = app(TicketWorkflow::class);
+
+    // The same ticket, read by a second request before the first one resolved it.
+    $oldCopy = Ticket::query()->findOrFail($ticket->id);
+
+    $workflow->transition($ticket, TicketStatus::Resolved, $this->technician);
+
+    // "In progress" to "waiting for the user" is allowed; "resolved" to "waiting" is not.
+    expect(fn () => $workflow->transition($oldCopy, TicketStatus::WaitingUser, $this->technician))
+        ->toThrow(InvalidTicketTransition::class);
+
+    expect($ticket->refresh()->status)->toBe(TicketStatus::Resolved);
 });
 
 test('a technician cannot take a ticket they already have', function () {
