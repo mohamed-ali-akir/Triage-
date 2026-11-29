@@ -94,6 +94,10 @@ class ReplySuggester
     }
 
     /**
+     * An article is written by an administrator, but it is still a text placed in a prompt:
+     * it cannot close its own block or open another one, and a password it would contain
+     * is removed before anything leaves the application.
+     *
      * @param  Collection<int, KbArticle>  $articles
      */
     private function renderArticles(Collection $articles): string
@@ -103,7 +107,7 @@ class ReplySuggester
                 "<article id=\"%d\" titre=\"%s\">\n%s\n</article>",
                 $article->id,
                 e($article->title),
-                Str::limit($article->content, self::MAX_ARTICLE_LENGTH),
+                $this->formatter->neutraliseTags($this->masker->redactPasswords(Str::limit($article->content, self::MAX_ARTICLE_LENGTH))),
             ))
             ->implode("\n\n");
     }
