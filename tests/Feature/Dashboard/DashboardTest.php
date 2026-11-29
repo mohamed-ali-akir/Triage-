@@ -182,6 +182,23 @@ test('the dashboard page shows the figures', function () {
         ->assertSee('1 000');
 });
 
+test('the delays are kept five minutes, in a cache that only stores numbers', function () {
+    // The cache of production: it refuses to rebuild PHP objects (config/cache.php).
+    config(['cache.default' => 'database']);
+    Ticket::factory()->triaged()->create();
+
+    $this->actingAs($this->admin)->get('/admin/dashboard')->assertOk()->assertViewHas('sla', fn (array $sla) => $sla['open'] === 1);
+
+    Ticket::factory()->triaged()->create();
+
+    // Read back from the cache: the new ticket is not counted yet.
+    $this->actingAs($this->admin)->get('/admin/dashboard')->assertOk()->assertViewHas('sla', fn (array $sla) => $sla['open'] === 1);
+
+    $this->travel(6)->minutes();
+
+    $this->actingAs($this->admin)->get('/admin/dashboard')->assertOk()->assertViewHas('sla', fn (array $sla) => $sla['open'] === 2);
+});
+
 test('the AI log lists the calls without any content', function () {
     $ticket = Ticket::factory()->create();
     aiLog(['ticket_id' => $ticket->id]);
