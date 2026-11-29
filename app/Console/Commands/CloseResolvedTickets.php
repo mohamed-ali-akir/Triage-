@@ -20,15 +20,18 @@ class CloseResolvedTickets extends Command
         // Without this, a ticket whose requester never comes back stays "resolved" for ever.
         $tickets = Ticket::query()
             ->where('status', TicketStatus::Resolved)
-            ->where('resolved_at', '<', now()->subDays($days))
-            ->get();
+            ->where('resolved_at', '<', now()->subDays($days));
 
-        foreach ($tickets as $ticket) {
+        $closed = 0;
+
+        // Read by blocks, so that a long backlog never sits in memory at once.
+        foreach ($tickets->lazyById(200) as $ticket) {
             // No actor: the history shows that the system closed the ticket.
             $workflow->transition($ticket, TicketStatus::Closed);
+            $closed++;
         }
 
-        $this->info("{$tickets->count()} ticket(s) clos automatiquement.");
+        $this->info("{$closed} ticket(s) clos automatiquement.");
 
         return self::SUCCESS;
     }

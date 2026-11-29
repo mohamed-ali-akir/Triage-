@@ -13,6 +13,14 @@ use App\Services\Privacy\PiiMasker;
  */
 class TicketPromptFormatter
 {
+    /**
+     * The names of the accounts, read once for the whole life of this object (one job):
+     * checking for duplicates formats the ticket and each of its candidates.
+     *
+     * @var list<string>|null
+     */
+    private ?array $knownNames = null;
+
     public function __construct(private readonly PiiMasker $masker) {}
 
     /**
@@ -23,7 +31,9 @@ class TicketPromptFormatter
     {
         $content = "Titre : {$ticket->title}\n\nDescription :\n{$ticket->description}";
 
-        $masked = $this->masker->mask($content, User::query()->pluck('name')->all());
+        $this->knownNames ??= array_values(User::query()->pluck('name')->all());
+
+        $masked = $this->masker->mask($content, $this->knownNames);
 
         return new MaskedText($this->neutraliseTags($masked->text), $masked->replacements);
     }
@@ -31,8 +41,9 @@ class TicketPromptFormatter
     /**
      * A ticket must not be able to close its block, nor to forge an article or a candidate
      * block, nor to open any other tag: after this, it contains no angle bracket at all.
+     * The same goes for every other text placed in a prompt (an article of the knowledge base).
      */
-    private function neutraliseTags(string $text): string
+    public function neutraliseTags(string $text): string
     {
         // Look-alike characters first, so that "＜/ticket＞" is treated like "</ticket>".
         $text = str_replace(['＜', '﹤', '＞', '﹥'], ['<', '<', '>', '>'], $text);

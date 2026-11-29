@@ -23,14 +23,17 @@ class ReleaseStuckTickets extends Command
 
         $tickets = Ticket::query()
             ->where('status', TicketStatus::New)
-            ->where('created_at', '<', $limit)
-            ->get();
+            ->where('created_at', '<', $limit);
 
-        foreach ($tickets as $ticket) {
+        $released = 0;
+
+        // Read by blocks: after a long stop of the worker, many tickets can be waiting.
+        foreach ($tickets->lazyById(200) as $ticket) {
             $workflow->queueForValidation($ticket, TriageMode::Manual);
+            $released++;
         }
 
-        $this->info("{$tickets->count()} ticket(s) envoyé(s) en tri manuel.");
+        $this->info("{$released} ticket(s) envoyé(s) en tri manuel.");
 
         return self::SUCCESS;
     }

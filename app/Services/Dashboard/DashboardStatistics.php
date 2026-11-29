@@ -16,9 +16,16 @@ use Illuminate\Support\Carbon;
  * Durations and delays are computed in PHP rather than in SQL: date arithmetic
  * is written differently on MySQL and SQLite, and the volumes of a small
  * company (a few thousand tickets) do not need more.
+ *
+ * The tickets are read by blocks, with the few columns a figure needs: the memory
+ * used stays the same whatever the number of tickets. The controller keeps these
+ * figures a few minutes (see DashboardController).
  */
 class DashboardStatistics
 {
+    // Tickets read at a time when a figure has to look at each of them.
+    private const BLOCK = 500;
+
     /**
      * @return list<array{label: string, count: int}>
      */
@@ -78,21 +85,32 @@ class DashboardStatistics
      */
     public function sla(): array
     {
-        $open = Ticket::query()->whereNotIn('status', [TicketStatus::Resolved, TicketStatus::Closed])->get();
+        $figures = ['open' => 0, 'late' => 0, 'resolved_on_time' => 0, 'resolved_total' => 0];
 
-        $resolved = Ticket::query()
+        Ticket::query()
+            ->whereNotIn('status', [TicketStatus::Resolved, TicketStatus::Closed])
+            ->select(['id', 'status', 'priority', 'created_at', 'taken_at'])
+            ->lazyById(self::BLOCK)
+            ->each(function (Ticket $ticket) use (&$figures): void {
+                $figures['open']++;
+                $figures['late'] += $ticket->isLate() ? 1 : 0;
+            });
+
+        Ticket::query()
             ->whereNotNull('resolved_at')
             ->whereNotNull('priority')
-            ->get()
-            ->map(fn (Ticket $ticket): ?bool => $ticket->wasResolvedOnTime())
-            ->filter(fn (?bool $onTime): bool => $onTime !== null);
+            ->select(['id', 'priority', 'created_at', 'resolved_at'])
+            ->lazyById(self::BLOCK)
+            ->each(function (Ticket $ticket) use (&$figures): void {
+                $onTime = $ticket->wasResolvedOnTime();
 
-        return [
-            'open' => $open->count(),
-            'late' => $open->filter(fn (Ticket $ticket): bool => $ticket->isLate())->count(),
-            'resolved_on_time' => $resolved->filter()->count(),
-            'resolved_total' => $resolved->count(),
-        ];
+                if ($onTime !== null) {
+                    $figures['resolved_total']++;
+                    $figures['resolved_on_time'] += $onTime ? 1 : 0;
+                }
+            });
+
+        return $figures;
     }
 
     /**
@@ -146,22 +164,29 @@ class DashboardStatistics
     {
         $since = now()->subDays($days - 1)->startOfDay();
 
-        $logs = AiLog::query()->where('created_at', '>=', $since)->get()
-            ->groupBy(fn (AiLog $log): string => $log->created_at->toDateString());
+        // The database adds up each day itself: one row per day comes back, not one per call.
+        // DATE() is written the same way on MySQL, MariaDB and SQLite.
+        $totals = AiLog::query()
+            ->toBase()
+            ->where('created_at', '>=', $since)
+            ->selectRaw('DATE(created_at) as day, COUNT(*) as calls, SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) as failures, SUM(input_tokens) as input_tokens, SUM(output_tokens) as output_tokens, SUM(estimated_cost_usd) as cost')
+            ->groupByRaw('DATE(created_at)')
+            ->get()
+            ->keyBy('day');
 
         $rows = [];
 
         for ($offset = 0; $offset < $days; $offset++) {
             $day = now()->subDays($offset)->startOfDay();
-            $dayLogs = $logs->get($day->toDateString(), collect());
+            $total = $totals->get($day->toDateString());
 
             $rows[] = [
                 'day' => $day,
-                'calls' => $dayLogs->count(),
-                'failures' => $dayLogs->where('success', false)->count(),
-                'input_tokens' => (int) $dayLogs->sum('input_tokens'),
-                'output_tokens' => (int) $dayLogs->sum('output_tokens'),
-                'cost' => (float) $dayLogs->sum('estimated_cost_usd'),
+                'calls' => (int) ($total->calls ?? 0),
+                'failures' => (int) ($total->failures ?? 0),
+                'input_tokens' => (int) ($total->input_tokens ?? 0),
+                'output_tokens' => (int) ($total->output_tokens ?? 0),
+                'cost' => (float) ($total->cost ?? 0),
             ];
         }
 
@@ -192,12 +217,18 @@ class DashboardStatistics
 
     private function averageMinutes(string $column): ?float
     {
-        $tickets = Ticket::query()->whereNotNull($column)->get(['created_at', $column]);
+        $count = 0;
+        $minutes = 0.0;
 
-        if ($tickets->isEmpty()) {
-            return null;
-        }
+        Ticket::query()
+            ->whereNotNull($column)
+            ->select(['id', 'created_at', $column])
+            ->lazyById(self::BLOCK)
+            ->each(function (Ticket $ticket) use ($column, &$count, &$minutes): void {
+                $count++;
+                $minutes += $ticket->created_at->diffInMinutes($ticket->getAttribute($column));
+            });
 
-        return (float) $tickets->avg(fn (Ticket $ticket): float => $ticket->created_at->diffInMinutes($ticket->getAttribute($column)));
+        return $count === 0 ? null : $minutes / $count;
     }
 }

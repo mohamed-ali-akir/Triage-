@@ -20,6 +20,9 @@ use Livewire\Component;
  */
 class TicketThread extends Component
 {
+    // Messages shown when the page opens, and added by each "Afficher les messages précédents".
+    private const MESSAGES_PER_STEP = 50;
+
     // Locked: the browser cannot swap this ticket for another one.
     #[Locked]
     public Ticket $ticket;
@@ -28,6 +31,11 @@ class TicketThread extends Component
     public string $body = '';
 
     public bool $isInternal = false;
+
+    // How many messages are shown, the latest ones. Locked: only showEarlier() raises it,
+    // the browser cannot ask for the whole thread at once.
+    #[Locked]
+    public int $shown = self::MESSAGES_PER_STEP;
 
     public function mount(Ticket $ticket): void
     {
@@ -83,21 +91,39 @@ class TicketThread extends Component
         }
     }
 
+    /**
+     * Show one more step of older messages.
+     */
+    public function showEarlier(): void
+    {
+        $this->authorize('view', $this->ticket);
+
+        $this->shown += self::MESSAGES_PER_STEP;
+    }
+
     public function render(): View
     {
         // Checked at every refresh, not only when the page was opened:
         // a right that was withdrawn stops showing the thread at once.
         $this->authorize('view', $this->ticket);
 
+        $visible = TicketMessage::query()->whereBelongsTo($this->ticket)->visibleTo($this->currentUser());
+
+        // The page refreshes every 15 seconds: only the latest messages are read each time,
+        // not a thread of several hundred messages.
+        $messages = (clone $visible)
+            ->with('author')
+            ->latest('created_at')
+            ->latest('id')
+            ->limit($this->shown)
+            ->get()
+            ->reverse()
+            ->values();
+
         return view('livewire.ticket-thread', [
             'suggestion' => $this->suggestedReply(),
-            'messages' => TicketMessage::query()
-                ->whereBelongsTo($this->ticket)
-                ->visibleTo($this->currentUser())
-                ->with('author')
-                ->oldest('created_at')
-                ->oldest('id')
-                ->get(),
+            'messages' => $messages,
+            'earlierCount' => max(0, $visible->count() - $messages->count()),
         ]);
     }
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AuthController;
 use App\Models\User;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
@@ -74,7 +75,7 @@ test('the mobile application is reserved to technicians', function (string $stat
     expect(PersonalAccessToken::count())->toBe(0);
 
     // Even with a token obtained some other way, the routes stay closed.
-    Sanctum::actingAs($user);
+    Sanctum::actingAs($user, [AuthController::TOKEN_ABILITY]);
     $this->getJson('/api/v1/tickets')->assertForbidden();
 })->with(['user', 'admin']);
 
@@ -84,7 +85,21 @@ test('login is validated', function (array $overrides, string $field) {
     [['email' => 'pas-une-adresse'], 'email'],
     [['password' => ''], 'password'],
     [['device_name' => ''], 'device_name'],
+    [['password' => str_repeat('a', 300)], 'password'],
+    [['email' => str_repeat('a', 250).'@exemple.fr'], 'email'],
 ]);
+
+test('the token of the application only carries the right to use the routes of the technician', function () {
+    apiLogin()->assertOk();
+
+    expect(PersonalAccessToken::query()->sole()->abilities)->toBe([AuthController::TOKEN_ABILITY]);
+});
+
+test('a token made for another purpose does not open the API', function () {
+    $token = $this->technician->createToken('autre usage', ['autre-chose'])->plainTextToken;
+
+    $this->withToken($token)->getJson('/api/v1/tickets')->assertForbidden();
+});
 
 test('login attempts are rate limited', function () {
     foreach (range(1, 5) as $attempt) {

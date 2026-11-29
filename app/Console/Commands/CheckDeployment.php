@@ -23,6 +23,8 @@ class CheckDeployment extends Command
             ['La base de données n\'utilise pas le compte root', config('database.connections.'.config('database.default').'.username') !== 'root', 'Créez un compte de base de données réservé à Triage.'],
             ['Aucun compte de démonstration n\'est resté', $this->demoAccounts() === [], 'Supprimez ou changez le mot de passe de : '.implode(', ', $this->demoAccounts()).'.'],
             ['La double authentification est imposée au support', (bool) config('security.require_two_factor_for_staff'), 'Renseignez REQUIRE_2FA_FOR_STAFF=true.'],
+            // With "log" or "array" nothing is sent: the reset link of a forgotten password never arrives.
+            ['Les e-mails partent vraiment', ! in_array(config('mail.default'), ['log', 'array'], true), 'Renseignez MAIL_MAILER (smtp par exemple) : avec « log », le lien de réinitialisation du mot de passe n\'est jamais envoyé.'],
         ];
 
         $failures = 0;

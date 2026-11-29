@@ -11,8 +11,9 @@ php artisan triage:check-deployment
 ```
 
 La commande vérifie le mode débogage, HTTPS, le cookie de session, le compte de la base de
-données, les comptes de démonstration restés avec leur mot de passe connu, et la double
-authentification du support. Elle échoue tant qu'un point reste à corriger.
+données, les comptes de démonstration restés avec leur mot de passe connu, la double
+authentification du support et l'envoi réel des e-mails. Elle échoue tant qu'un point reste à
+corriger.
 
 Variables à renseigner dans `.env` :
 
@@ -22,6 +23,7 @@ Variables à renseigner dans `.env` :
 | `APP_DEBUG` | `false` |
 | `APP_URL` | une adresse en `https://` |
 | `REQUIRE_2FA_FOR_STAFF` | `true` |
+| `MAIL_MAILER` | un vrai service d'envoi (`smtp` par exemple), pas `log` |
 | `TRUSTED_PROXIES` | l'adresse du proxy placé devant l'application, s'il y en a un |
 | `DB_USERNAME`, `DB_PASSWORD` | un compte réservé à Triage, jamais `root` |
 
@@ -40,7 +42,7 @@ Variables à renseigner dans `.env` :
 |---|---|---|---|---|
 | 3 | Changer de mot de passe ne déconnectait personne | Les autres sessions sont fermées et les jetons mobiles révoqués, aussi quand le rôle change | `bootstrap/app.php`, `User::booted()` | `AccountProtectionTest` |
 | 4 | « Mot de passe oublié » révélait quelles adresses ont un compte | Même réponse et même travail dans tous les cas (un hachage, e-mail envoyé par la file d'attente), 5 demandes par minute ; la connexion vérifie toujours un hachage | `PasswordResetLinkRequested`, `ResetPasswordNotification`, `CredentialChecker` | `AccountProtectionTest` |
-| 5 | Aucune limite de débit une fois connecté | 20 tickets par heure, 10 messages par minute, 120 appels d'API par minute, par compte | `AppServiceProvider`, `TicketThread`, `config/security.php` | `HardeningTest` |
+| 5 | Aucune limite de débit une fois connecté | 20 tickets par heure, 10 messages par minute (sur le site comme dans l'API mobile), 120 appels d'API par minute, par compte | `AppServiceProvider`, `TicketThread`, `routes/api.php`, `config/security.php` | `HardeningTest` |
 | 6 | Aucun en-tête de sécurité HTTP | `X-Frame-Options`, `Content-Security-Policy`, `nosniff`, HSTS en HTTPS ; cookie de session réservé à HTTPS en production | `AddSecurityHeaders`, `config/session.php` | `HardeningTest` |
 | 7 | Injection de prompt partiellement bloquée | Plus aucun chevron dans un ticket ; variables du prompt remplacées en une passe ; le prompt interdit de recopier un secret d'un article | `TicketPromptFormatter`, `PromptRepository`, `reply-system.md` | `PromptInjectionTest`, `PromptRepositoryTest` |
 | 8 | Double authentification facultative ; tentatives limitées par adresse IP seulement | Double authentification imposable au support ; 20 tentatives par quart d'heure et par compte, quelle que soit l'adresse IP ; proxy de confiance configurable | `EnsureAccountIsSecured`, `FortifyServiceProvider` | `AccountProtectionTest` |
@@ -76,6 +78,26 @@ arrivés après l'audit. Chacun a été écrit avec son risque propre en tête.
 Deux limites : les pièces jointes ne passent pas par un antivirus (elles ne sont jamais exécutées
 par l'application, mais un technicien peut ouvrir un PDF piégé sur son poste), et elles ne sont
 pas accessibles depuis l'application mobile.
+
+## La relecture du 29 novembre 2026
+
+Une seconde relecture du code, après l'audit, a trouvé des protections annoncées mais
+incomplètes. Chacune a maintenant son test.
+
+| Faiblesse | Correction | Code | Test |
+|---|---|---|---|
+| La limite de 10 messages par minute ne couvrait pas l'API mobile | Même limite sur `POST /api/v1/tickets/{id}/messages` | `routes/api.php`, `AppServiceProvider` | `HardeningTest` |
+| Deux techniciens pouvaient prendre le même ticket au même instant ; un statut était validé sur une copie ancienne du ticket | La ligne du ticket est verrouillée, son état relu avant toute décision | `TicketWorkflow`, `TicketAttachmentController` | `TicketAssignmentTest` |
+| La file des tickets ne revérifiait pas le droit d'accès | Vérifié à chaque rafraîchissement | `TicketQueue::render()` | `TicketQueueTest` |
+| Le jeton mobile portait tous les droits | Un seul droit, vérifié par la porte de l'API | `AuthController`, `AppServiceProvider` | `AuthApiTest` |
+| Confirmation, changement et réinitialisation du mot de passe sans limite d'essais | 5 essais par minute | `FortifyServiceProvider` | `AccountProtectionTest` |
+| L'API répondait `Access-Control-Allow-Origin: *` | Aucun chemin ouvert aux autres sites | `config/cors.php` | `HardeningTest` |
+| `db:seed --class=DemoSeeder` créait les comptes de démonstration en production | Le seeder vérifie lui-même l'environnement | `DemoSeeder` | `DeploymentCheckTest` |
+| Recherches et champs de connexion de taille illimitée | 150 caractères pour une recherche, 255 pour l'e-mail et le mot de passe | `TicketQueue`, `KbController`, `Api/LoginRequest` | `TicketQueueTest`, `AuthApiTest` |
+| Ouvrir une notification par un lien (GET) la marquait comme lue | La route est en POST | `routes/web.php`, `NotificationController` | `TicketNotificationTest` |
+| Un article de la base de connaissances partait tel quel dans le prompt | Balises neutralisées, mots de passe retirés | `ReplySuggester` | `ReplySuggestionTest` |
+| `MAIL_MAILER=log` en production : aucun e-mail ne part | `triage:check-deployment` le signale | `CheckDeployment` | `DeploymentCheckTest` |
+| `robots.txt` autorisait l'indexation | Tout est interdit aux robots | `public/robots.txt` | — |
 
 ## Le journal de sécurité
 

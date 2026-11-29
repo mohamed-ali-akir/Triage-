@@ -177,6 +177,23 @@ class Ticket extends Model
     }
 
     /**
+     * Filter shared by the lists of the support (the queue of the website and the list of
+     * the mobile API): one given status, or every ticket that is not closed.
+     *
+     * @param  Builder<Ticket>  $query
+     */
+    public function scopeInStatusOrNotClosed(Builder $query, ?TicketStatus $status): void
+    {
+        if ($status === null) {
+            $query->where('status', '!=', TicketStatus::Closed);
+
+            return;
+        }
+
+        $query->where('status', $status);
+    }
+
+    /**
      * Sort for the technician queue: tickets to triage first, then the most
      * urgent, and the oldest first within the same priority.
      *

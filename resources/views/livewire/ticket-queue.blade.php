@@ -6,7 +6,7 @@
     <div class="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6">
         <div class="lg:col-span-2">
             <label for="search" class="mb-1 block text-xs font-medium text-slate-600">Recherche</label>
-            <input id="search" type="search" wire:model.live.debounce.300ms="search" placeholder="Titre du ticket" class="{{ $inputClasses }}">
+            <input id="search" type="search" wire:model.live.debounce.300ms="search" maxlength="150" placeholder="Titre du ticket" class="{{ $inputClasses }}">
         </div>
 
         <div>

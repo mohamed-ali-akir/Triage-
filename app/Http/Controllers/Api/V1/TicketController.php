@@ -6,7 +6,6 @@ use App\Enums\TicketStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TicketResource;
 use App\Models\Ticket;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
@@ -24,8 +23,7 @@ class TicketController extends Controller
         $tickets = Ticket::query()
             ->with(['requester', 'assignee', 'category'])
             ->where('assignee_id', $request->user()->id)
-            ->when($status !== null, fn (Builder $query) => $query->where('status', $status))
-            ->when($status === null, fn (Builder $query) => $query->where('status', '!=', TicketStatus::Closed))
+            ->inStatusOrNotClosed($status)
             ->orderByUrgency()
             ->paginate(20);
 

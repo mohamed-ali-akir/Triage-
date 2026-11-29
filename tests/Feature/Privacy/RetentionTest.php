@@ -97,6 +97,20 @@ test('a dry run counts the tickets without erasing anything', function () {
     expect($ticket->refresh()->anonymized_at)->toBeNull();
 });
 
+test('a backlog larger than one block of the purge is erased entirely', function () {
+    // The purge reads the tickets 200 at a time, and each erased ticket leaves the search.
+    Ticket::factory()->count(205)
+        ->recycle([User::factory()->create(), Category::factory()->create()])
+        ->assignedTo($this->technician, TicketStatus::Closed)
+        ->create(['closed_at' => now()->subMonths(25)]);
+
+    $this->artisan('triage:purge-old-tickets')
+        ->expectsOutputToContain('205 ticket(s) anonymisé(s)')
+        ->assertSuccessful();
+
+    expect(Ticket::query()->whereNull('anonymized_at')->count())->toBe(0);
+});
+
 test('the right to erasure anonymizes an account and its tickets', function () {
     $user = User::factory()->withTwoFactor()->create(['name' => 'Karim Benali', 'email' => 'karim@exemple.fr']);
     $open = Ticket::factory()->for($user, 'requester')->pendingValidation()->create(['title' => 'Souci de Karim']);

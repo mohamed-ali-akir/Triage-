@@ -11,7 +11,7 @@
 
     <form method="GET" action="{{ route('kb.index') }}" class="mb-6 flex gap-2">
         <label for="q" class="sr-only">Rechercher un article</label>
-        <input id="q" type="search" name="q" value="{{ $query }}" placeholder="Rechercher : imprimante, VPN, mot de passe…"
+        <input id="q" type="search" name="q" value="{{ $query }}" maxlength="150" placeholder="Rechercher : imprimante, VPN, mot de passe…"
                class="block w-full max-w-xl rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
         <x-button>Rechercher</x-button>
     </form>
@@ -40,5 +40,10 @@
                 </li>
             @endforeach
         </ul>
+
+        {{-- The whole list is paginated; a search returns its 20 best articles on one page. --}}
+        @if ($articles instanceof \Illuminate\Contracts\Pagination\Paginator)
+            <div class="mt-4">{{ $articles->links() }}</div>
+        @endif
     @endif
 </x-layouts.app>

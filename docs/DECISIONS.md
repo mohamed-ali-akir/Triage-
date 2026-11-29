@@ -604,3 +604,28 @@ Un ticket résolu que son demandeur ne rouvre pas est clos au bout de 7 jours, p
 La file reste lisible et la purge RGPD part d'une date claire. Le demandeur garde 7 jours pour
 rouvrir, et peut encore donner son avis après la clôture.
 
+
+## Relecture du 29 novembre 2026
+
+### D89 — Une langue par usage, des textes français écrits directement
+
+Le code, ses commentaires et les noms des tests sont en anglais ; tout ce que lit un
+utilisateur est en français, comme la documentation et les commits. Les textes de l'interface
+sont écrits directement dans les vues et les contrôleurs, sans fichier de traduction :
+l'application n'a qu'une langue, et `lang/fr` ne sert qu'aux messages du framework (D17). La
+règle complète est dans [ARCHITECTURE.md](ARCHITECTURE.md).
+
+### D90 — Verrouiller le ticket plutôt que faire confiance à la page affichée
+
+Un changement d'état était validé sur la copie du ticket chargée par la requête. Deux
+techniciens qui prenaient le même ticket au même instant réussissaient tous les deux.
+`TicketWorkflow` verrouille maintenant la ligne du ticket dans sa transaction et relit son
+statut et son technicien avant de décider. Le second technicien reçoit un message clair au lieu
+de prendre le ticket au premier sans le savoir.
+
+### D91 — Un cache court, et seulement des nombres
+
+Le tableau de bord garde cinq minutes les trois chiffres qui parcourent tous les tickets
+(délais moyens, retards). Les autres sont une requête groupée chacun et restent en direct. Le
+cache ne contient que des nombres : `config/cache.php` interdit de reconstruire des objets PHP
+depuis le cache, pour qu'une fuite de la clé de l'application ne permette pas d'en injecter.

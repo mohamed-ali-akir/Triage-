@@ -7,6 +7,7 @@ use App\Http\Requests\StoreAttachmentsRequest;
 use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -23,11 +24,23 @@ class TicketAttachmentController extends Controller
         $files = $request->file('attachments');
         $max = (int) config('tickets.attachments.max_per_ticket');
 
-        if ($ticket->attachments()->count() + count($files) > $max) {
+        // The row of the ticket is locked while the files are counted and added:
+        // two uploads sent at the same moment cannot both pass under the limit.
+        $stored = DB::transaction(function () use ($ticket, $files, $max, $storeAttachments, $request): bool {
+            Ticket::query()->lockForUpdate()->findOrFail($ticket->id);
+
+            if ($ticket->attachments()->count() + count($files) > $max) {
+                return false;
+            }
+
+            $storeAttachments->handle($ticket, $request->user(), $files);
+
+            return true;
+        });
+
+        if (! $stored) {
             return back()->with('error', "Un ticket ne peut pas porter plus de {$max} pièces jointes.");
         }
-
-        $storeAttachments->handle($ticket, $request->user(), $files);
 
         return redirect()->route('tickets.show', $ticket)->with('success', 'Les pièces jointes ont été ajoutées.');
     }

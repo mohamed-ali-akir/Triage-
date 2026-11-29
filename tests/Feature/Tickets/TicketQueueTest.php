@@ -2,10 +2,12 @@
 
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Enums\UserRole;
 use App\Livewire\TicketQueue;
 use App\Models\Category;
 use App\Models\Ticket;
 use App\Models\User;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -124,4 +126,29 @@ test('the queue is paginated', function () {
     Livewire::actingAs($this->technician)
         ->test(TicketQueue::class)
         ->assertViewHas('tickets', fn ($tickets) => $tickets->count() === 15 && $tickets->total() === 16);
+});
+
+test('the queue stops showing as soon as the role of the technician is withdrawn', function () {
+    $queue = Livewire::actingAs($this->technician)->test(TicketQueue::class);
+
+    // The technician becomes a regular user while the page is open.
+    $this->technician->role = UserRole::User;
+    $this->technician->save();
+
+    $queue->call('$refresh')->assertForbidden();
+});
+
+test('a search text longer than a title is cut instead of being sent whole to the database', function () {
+    $title = str_repeat('a', 150);
+    Ticket::factory()->pendingValidation()->create(['title' => $title]);
+
+    Livewire::actingAs($this->technician)->test(TicketQueue::class)
+        ->set('search', $title.str_repeat('z', 5000))
+        ->assertViewHas('tickets', fn ($tickets) => $tickets->total() === 1);
+});
+
+test('the columns the queue and the nightly tasks filter on are indexed', function () {
+    expect(Schema::hasIndex('tickets', ['priority']))->toBeTrue()
+        ->and(Schema::hasIndex('tickets', ['status', 'resolved_at']))->toBeTrue()
+        ->and(Schema::hasIndex('tickets', ['status', 'closed_at']))->toBeTrue();
 });
