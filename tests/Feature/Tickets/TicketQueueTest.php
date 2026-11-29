@@ -7,6 +7,7 @@ use App\Livewire\TicketQueue;
 use App\Models\Category;
 use App\Models\Ticket;
 use App\Models\User;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -144,4 +145,10 @@ test('a search text longer than a title is cut instead of being sent whole to th
     Livewire::actingAs($this->technician)->test(TicketQueue::class)
         ->set('search', $title.str_repeat('z', 5000))
         ->assertViewHas('tickets', fn ($tickets) => $tickets->total() === 1);
+});
+
+test('the columns the queue and the nightly tasks filter on are indexed', function () {
+    expect(Schema::hasIndex('tickets', ['priority']))->toBeTrue()
+        ->and(Schema::hasIndex('tickets', ['status', 'resolved_at']))->toBeTrue()
+        ->and(Schema::hasIndex('tickets', ['status', 'closed_at']))->toBeTrue();
 });
