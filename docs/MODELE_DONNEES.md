@@ -93,7 +93,9 @@ Contraintes :
 | `ticket_messages.ticket_id`, `ticket_events.ticket_id` | `ON DELETE CASCADE` |
 | `ticket_events.user_id` | nullable (action du système) |
 
-Index : `tickets (status)`, plus les index créés par chaque clé étrangère.
+Index : `tickets (status)`, `tickets (priority)`, `tickets (status, resolved_at)` et
+`tickets (status, closed_at)` pour la file et les tâches de nuit, plus les index créés par
+chaque clé étrangère.
 
 Tables techniques fournies par Laravel : `sessions`, `password_reset_tokens`, `cache`, `jobs`
 (file d'attente) et `notifications`.
