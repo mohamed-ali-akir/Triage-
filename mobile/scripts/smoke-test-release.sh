@@ -53,6 +53,21 @@ tap() {
     adb shell input tap $1
 }
 
+# In the CI, the release build runs in the background while the emulator starts: wait for it.
+# (release-build.status holds its exit code.) Locally, build it first, as said above.
+if [ -f release-build.started ]; then
+    for _ in $(seq 1 600); do
+        [ -f release-build.status ] && break
+        sleep 1
+    done
+    [ -f release-build.status ] || fail "la compilation de la version publiée dure plus de 10 minutes"
+    if [ "$(cat release-build.status)" != "0" ]; then
+        tail -n 80 release-build.log
+        fail "la compilation de la version publiée a échoué"
+    fi
+    grep -E "BUILD (SUCCESSFUL|FAILED)" release-build.log
+fi
+
 # R8 really ran: it writes the mapping of the renamed classes.
 [ -s app/build/outputs/mapping/release/mapping.txt ] || fail "la version publiée n'a pas été réduite par R8"
 
