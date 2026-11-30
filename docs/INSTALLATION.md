@@ -155,5 +155,5 @@ composer quality     # les trois à la suite
 
 La CI GitHub Actions exécute les mêmes contrôles à chaque pull request : tests sur SQLite
 (PHP 8.3 et 8.4) et sur MySQL, PHPStan, Pint, `composer audit`, `npm audit`, compilation des
-assets, tests et compilation de l'application mobile, puis le parcours complet du technicien
-sur un émulateur Android.
+assets, tests et compilation de l'application mobile, démarrage de sa version publiée (réduite
+par R8) sur un émulateur Android, puis le parcours complet du technicien sur un autre.

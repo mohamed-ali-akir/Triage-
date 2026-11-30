@@ -5,8 +5,10 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import fr.triage.mobile.core.data.TokenStore
+import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -30,20 +32,29 @@ class KeystoreTokenStore(context: Context) : TokenStore {
 
         val stored = preferences.getString(KEY_TOKEN, null) ?: return null
 
-        return try {
-            decrypt(stored).also { cachedToken = it }
-        } catch (exception: GeneralSecurityException) {
-            // Unreadable (key lost, value written by an older version): ask for a new login.
+        // Unreadable (key lost, value written by an older version, Keystore out of order):
+        // forget it and ask for a new login rather than crash when the app starts.
+        val token = orNullIfKeystoreFails { decrypt(stored) }
+
+        if (token == null) {
             clear()
-            null
-        } catch (exception: IllegalArgumentException) {
-            clear()
-            null
+        } else {
+            cachedToken = token
         }
+
+        return token
     }
 
     override fun save(token: String) {
-        preferences.edit().putString(KEY_TOKEN, encrypt(token)).apply()
+        val encrypted = orNullIfKeystoreFails { encrypt(token) }
+
+        if (encrypted == null) {
+            // The Keystore cannot encrypt: the token is kept for this session only, never in clear text.
+            preferences.edit().remove(KEY_TOKEN).apply()
+        } else {
+            preferences.edit().putString(KEY_TOKEN, encrypted).apply()
+        }
+
         cachedToken = token
     }
 
@@ -98,3 +109,23 @@ class KeystoreTokenStore(context: Context) : TokenStore {
         const val TAG_LENGTH_BITS = 128
     }
 }
+
+/**
+ * Runs a Keystore operation and returns null when it fails. Besides the checked
+ * [GeneralSecurityException], the Keystore throws [ProviderException] (a runtime exception)
+ * when its key was invalidated or its secure hardware fails; a damaged stored value gives
+ * an [IllegalArgumentException]. Any other exception is a bug and is not hidden.
+ */
+internal inline fun <T> orNullIfKeystoreFails(operation: () -> T): T? =
+    try {
+        operation()
+    } catch (exception: GeneralSecurityException) {
+        null
+    } catch (exception: ProviderException) {
+        null
+    } catch (exception: IOException) {
+        // KeyStore.load() declares it.
+        null
+    } catch (exception: IllegalArgumentException) {
+        null
+    }

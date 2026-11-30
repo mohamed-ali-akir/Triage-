@@ -110,8 +110,10 @@ réponses, traduction de chaque erreur (401, 403, 404, 422, 429, panne réseau).
 
 Ceux de `app` vérifient les trois `ViewModel` sur la JVM, sans émulateur, avec une fausse API :
 champs manquants, code de double authentification, double appui, pages suivantes de la liste,
-changement de statut, envoi d'une note interne, session expirée. Lancez `testDebugUnitTest` et
-non `test` : la variante release refuse de se compiler sans adresse HTTPS (voir plus haut).
+changement de statut, envoi d'une note interne, session expirée. Ils vérifient aussi que les
+erreurs du Keystore (clé invalidée, erreur matérielle, valeur abîmée) sont traitées comme « pas de
+jeton », ce qui ramène à l'écran de connexion au lieu de faire planter l'application ; une autre
+exception, signe d'un bug, n'est pas cachée. Lancez `testDebugUnitTest` et non `test` : la variante release refuse de se compiler sans adresse HTTPS (voir plus haut).
 
 Un test supplémentaire fait un parcours complet contre un **vrai** serveur Triage, pour vérifier
 que le Kotlin et le Laravel s'accordent. Il est ignoré tant que l'adresse n'est pas donnée :
@@ -135,7 +137,16 @@ La CI exécute ce test à chaque pull request, sur un émulateur Android 14 : el
 serveur Triage avec les données de démonstration, puis lance l'application.
 
 Le test enregistre une capture d'écran à chaque étape. La CI les publie dans l'artefact
-`captures-application-mobile`, téléchargeable depuis la page de l'exécution sur GitHub.
+`captures-application-mobile`, téléchargeable depuis la page de l'exécution sur GitHub. Si le
+test attend un texte en vain, le message d'échec liste aussi les textes affichés à ce moment.
+
+### Version publiée sur émulateur
+
+R8 retire et renomme du code : une règle manquante ne se voit qu'à l'exécution. La CI compile
+donc la version publiée, l'installe sur un second émulateur, la démarre et appuie sur « Se
+connecter » (`scripts/smoke-test-release.sh`). L'adresse `https://triage.invalid/` ne répond
+jamais : l'application doit afficher « Impossible de joindre le serveur » sans planter, ce qui
+prouve que Retrofit et kotlinx.serialization ont construit la requête.
 
 ## Choix techniques
 
@@ -159,8 +170,9 @@ niveau.
 
 - Pas de mode hors connexion : sans réseau, l'application affiche une erreur.
 - La liste lit les tickets par pages de 20 : le bouton en bas de liste charge les suivants.
-- La version publiée (réduite par R8) est compilée par la CI mais jamais lancée : le test sur
-  émulateur utilise la version de débogage, qui accepte le HTTP du serveur de test.
+- Le parcours complet sur émulateur utilise la version de débogage, qui accepte le HTTP du
+  serveur de test. La version publiée (réduite par R8) est seulement démarrée par la CI, jusqu'à
+  sa première requête : la lecture des réponses du serveur n'y est pas essayée.
 - Le jeton est chiffré par une clé du Keystore Android, mais il reste utilisable par quiconque
   déverrouille le téléphone : il expire au bout de 7 jours et un changement de mot de passe le révoque.
 - Pas de notifications push.
