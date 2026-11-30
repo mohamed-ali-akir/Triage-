@@ -107,8 +107,8 @@ fournisseur simulé), l'injection de prompt, l'anonymisation, la purge RGPD, l'A
 protections de sécurité. La CI les exécute à chaque pull request sur SQLite (PHP 8.3 et 8.4) et
 sur MySQL, avec PHPStan, Pint, `composer audit` et `npm audit`, que le workflow `audit.yml`
 relance aussi chaque matin. Côté Android, elle teste le client de l'API et les écrans sur la JVM,
-compile la version de débogage et la version publiée (HTTPS et épinglage exigés, R8), puis joue
-le parcours complet du technicien sur un émulateur.
+compile la version de débogage et la version publiée (HTTPS et épinglage exigés, R8), démarre
+cette version publiée sur un émulateur, puis joue le parcours complet du technicien sur un autre.
 
 ## Architecture
 
