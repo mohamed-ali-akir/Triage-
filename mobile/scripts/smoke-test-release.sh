@@ -73,6 +73,7 @@ fi
 
 # Android installs signed packages only, and the release build has no signing configuration:
 # sign it with a throwaway key made for this run.
+rm -f "$OUT/ci.keystore"
 keytool -genkeypair -noprompt -keystore "$OUT/ci.keystore" -storepass android -keypass android \
     -alias ci -keyalg RSA -keysize 2048 -validity 1 -dname CN=CI > /dev/null 2>&1
 BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
@@ -95,8 +96,11 @@ adb shell input text "motdepasse"
 
 # The keyboard may now cover the button: close it (Back closes the keyboard only when it is
 # open, so it is pressed only then), then read the screen again to find the button.
-adb shell dumpsys input_method | grep -iE 'inputshown' || true
-if adb shell dumpsys input_method | grep -qE 'mInputShown=true|mIsInputShown=true'; then
+# Read into a file first: "adb ... | grep -q" can kill adb on the first match (SIGPIPE), and under
+# pipefail the test would then be false.
+adb shell dumpsys input_method > "$OUT/input-method.txt"
+grep -iE 'inputshown' "$OUT/input-method.txt" || true
+if grep -qE 'mInputShown=true|mIsInputShown=true' "$OUT/input-method.txt"; then
     adb shell input keyevent KEYCODE_BACK
     sleep 1
 fi
@@ -109,7 +113,8 @@ wait_for_text "Impossible de joindre le serveur"
 if ! adb shell pidof "$PACKAGE" > /dev/null; then
     fail "l'application s'est arrêtée"
 fi
-if adb logcat -d -b crash | grep -qF "$PACKAGE"; then
+adb logcat -d -b crash > "$OUT/crash.txt"
+if grep -qF "$PACKAGE" "$OUT/crash.txt"; then
     fail "l'application a planté"
 fi
 

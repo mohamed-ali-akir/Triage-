@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import fr.triage.mobile.core.data.TokenStore
+import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.ProviderException
@@ -121,6 +122,9 @@ internal inline fun <T> orNullIfKeystoreFails(operation: () -> T): T? =
     } catch (exception: GeneralSecurityException) {
         null
     } catch (exception: ProviderException) {
+        null
+    } catch (exception: IOException) {
+        // KeyStore.load() declares it.
         null
     } catch (exception: IllegalArgumentException) {
         null

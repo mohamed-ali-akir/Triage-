@@ -110,9 +110,10 @@ réponses, traduction de chaque erreur (401, 403, 404, 422, 429, panne réseau).
 
 Ceux de `app` vérifient les trois `ViewModel` sur la JVM, sans émulateur, avec une fausse API :
 champs manquants, code de double authentification, double appui, pages suivantes de la liste,
-changement de statut, envoi d'une note interne, session expirée. Ils vérifient aussi qu'un
-Keystore en panne (clé invalidée, erreur matérielle) ramène à l'écran de connexion au lieu de
-faire planter l'application. Lancez `testDebugUnitTest` et non `test` : la variante release refuse de se compiler sans adresse HTTPS (voir plus haut).
+changement de statut, envoi d'une note interne, session expirée. Ils vérifient aussi que les
+erreurs du Keystore (clé invalidée, erreur matérielle, valeur abîmée) sont traitées comme « pas de
+jeton », ce qui ramène à l'écran de connexion au lieu de faire planter l'application ; une autre
+exception, signe d'un bug, n'est pas cachée. Lancez `testDebugUnitTest` et non `test` : la variante release refuse de se compiler sans adresse HTTPS (voir plus haut).
 
 Un test supplémentaire fait un parcours complet contre un **vrai** serveur Triage, pour vérifier
 que le Kotlin et le Laravel s'accordent. Il est ignoré tant que l'adresse n'est pas donnée :
