@@ -32,6 +32,11 @@ class KeystoreFailureTest {
         assertNull(orNullIfKeystoreFails<String> { throw IllegalArgumentException("bad base-64") })
     }
 
+    @Test
+    fun `a Keystore that cannot be opened gives no token`() {
+        assertNull(orNullIfKeystoreFails<String> { throw java.io.IOException("KeyStore.load failed") })
+    }
+
     @Test(expected = IllegalStateException::class)
     fun `any other exception is a bug and is not hidden`() {
         orNullIfKeystoreFails<String> { throw IllegalStateException("bug") }
