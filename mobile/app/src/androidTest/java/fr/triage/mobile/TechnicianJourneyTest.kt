@@ -1,10 +1,14 @@
 package fr.triage.mobile
 
 import android.graphics.Bitmap
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -84,7 +88,11 @@ class TechnicianJourneyTest {
         }
     }
 
-    /** On a timeout, the screen at that moment is saved too: it shows the message the app displayed. */
+    /**
+     * On a timeout, the screen at that moment is saved too, and the texts it shows are written
+     * in the failure message: the job log then tells whether the app displayed an error (network
+     * not ready, server refusal) or never received the tap, without downloading the screenshot.
+     */
     private fun waitForText(text: String, substring: Boolean = false) {
         try {
             composeRule.waitUntil(timeoutMillis = 20_000) {
@@ -92,7 +100,22 @@ class TechnicianJourneyTest {
             }
         } catch (timeout: ComposeTimeoutException) {
             capture("echec-en-attendant-$text")
-            throw timeout
+            throw AssertionError("\"$text\" never appeared. Texts on screen: ${textsOnScreen()}", timeout)
         }
     }
+
+    /** The labels, messages and typed values on screen; the password field is left out. */
+    private fun textsOnScreen(): List<String> =
+        runCatching {
+            composeRule.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes()
+                .flatMap { root -> root.withDescendants() }
+                .filterNot { node -> node.config.contains(SemanticsProperties.Password) }
+                .flatMap { node ->
+                    val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+                    val typed = listOfNotNull(node.config.getOrNull(SemanticsProperties.EditableText)?.text)
+                    texts + typed
+                }
+        }.getOrElse { listOf("(unreadable: ${it.message})") }
+
+    private fun SemanticsNode.withDescendants(): List<SemanticsNode> = listOf(this) + children.flatMap { it.withDescendants() }
 }
