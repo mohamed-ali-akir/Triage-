@@ -188,12 +188,14 @@ jobs:
             mobile/gradle/wrapper/gradle-wrapper.properties
 
       # triage.invalid never resolves: the login must end on the "server unreachable" message.
-      - name: Compilation de la version publiée (HTTPS, épinglage, R8)
+      # Built in the background while the emulator starts, so that this job takes no longer than
+      # the others; the script of the emulator step waits for release-build.status.
+      - name: Compilation de la version publiée (HTTPS, épinglage, R8), en arrière-plan
         working-directory: mobile
-        run: >-
-          ./gradlew :app:assembleRelease --no-daemon
-          -Ptriage.apiBaseUrl=https://triage.invalid/api/v1/
-          -Ptriage.certificatePins=sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+        run: |
+          touch release-build.started
+          ARGS="-Ptriage.apiBaseUrl=https://triage.invalid/api/v1/ -Ptriage.certificatePins=sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+          nohup sh -c "./gradlew :app:assembleRelease --no-daemon $ARGS > release-build.log 2>&1; echo \$? > release-build.status" > /dev/null 2>&1 &
 
       # Hardware acceleration, needed by the emulator on GitHub runners.
       - name: Activer KVM
