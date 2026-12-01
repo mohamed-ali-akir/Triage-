@@ -11,16 +11,23 @@
             <p class="mt-2 text-slate-600">
                 Chaque code ne sert qu'une fois. Gardez-les en lieu sûr : ils permettent de se connecter sans le téléphone.
             </p>
-            <ul class="mt-2 grid grid-cols-2 gap-1 font-mono text-xs text-slate-800">
-                @foreach ($user->recoveryCodes() as $code)
-                    <li>{{ $code }}</li>
-                @endforeach
-            </ul>
 
-            <form method="POST" action="{{ route('two-factor.regenerate-recovery-codes') }}" class="mt-3">
-                @csrf
-                <x-button variant="secondary">Générer de nouveaux codes</x-button>
-            </form>
+            @if ($recoveryCodesVisible)
+                <ul class="mt-2 grid grid-cols-2 gap-1 font-mono text-xs text-slate-800">
+                    @foreach ($user->recoveryCodes() as $code)
+                        <li>{{ $code }}</li>
+                    @endforeach
+                </ul>
+
+                <form method="POST" action="{{ route('two-factor.regenerate-recovery-codes') }}" class="mt-3">
+                    @csrf
+                    <x-button variant="secondary">Générer de nouveaux codes</x-button>
+                </form>
+            @else
+                <a href="{{ route('profile.recovery-codes') }}" class="mt-2 inline-block text-indigo-600 hover:underline">
+                    Confirmer mon mot de passe pour les afficher
+                </a>
+            @endif
         </details>
 
         <form method="POST" action="{{ route('two-factor.disable') }}">
