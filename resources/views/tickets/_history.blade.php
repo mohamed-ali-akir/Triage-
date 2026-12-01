@@ -1,5 +1,9 @@
 @php
     use App\Enums\TicketEventType;
+    use App\Models\TicketEvent;
+
+    // Every category and account named in the history, read at once.
+    $names = TicketEvent::namesFor($ticket->events);
 @endphp
 
 <x-card title="Historique">
@@ -12,10 +16,10 @@
                     <p class="text-slate-800">
                         @if ($event->type === TicketEventType::Created)
                             Ticket créé
-                        @elseif ($event->oldLabel() === null)
-                            {{ $event->type->label() }} : {{ $event->newLabel() }}
+                        @elseif ($event->oldLabel($names) === null)
+                            {{ $event->type->label() }} : {{ $event->newLabel($names) }}
                         @else
-                            {{ $event->type->label() }} : {{ $event->oldLabel() }} → {{ $event->newLabel() }}
+                            {{ $event->type->label() }} : {{ $event->oldLabel($names) }} → {{ $event->newLabel($names) }}
                         @endif
                     </p>
                     <p class="text-xs text-slate-500">

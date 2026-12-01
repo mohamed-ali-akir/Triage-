@@ -60,6 +60,14 @@ test('only a technician can triage', function (string $state) {
     expect($ticket->refresh()->isTriaged())->toBeFalse();
 })->with(['requester', 'admin']);
 
+test('someone who may not triage gets a 403, not the validation errors that list the categories', function () {
+    $ticket = Ticket::factory()->pendingValidation()->create();
+
+    $this->actingAs($ticket->requester)
+        ->patch("/tickets/{$ticket->id}/triage", ['category_id' => 999999, 'priority' => 'high'])
+        ->assertForbidden();
+});
+
 test('a closed ticket cannot be triaged again', function () {
     $ticket = Ticket::factory()->assignedTo($this->technician, TicketStatus::Closed)->create();
 

@@ -10,6 +10,15 @@ use Illuminate\Validation\Rule;
 class TriageTicketRequest extends FormRequest
 {
     /**
+     * Checked before the rules: someone who may not triage this ticket gets a 403, and cannot
+     * tell from the validation errors which category ids are active.
+     */
+    public function authorize(): bool
+    {
+        return $this->user()->can('triage', $this->route('ticket'));
+    }
+
+    /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
