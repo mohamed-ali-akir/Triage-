@@ -126,7 +126,7 @@ des e-mails. L'audit de sécurité, les corrections et les limites connues sont 
 | Variable | Rôle | Valeur par défaut |
 |---|---|---|
 | `REQUIRE_2FA_FOR_STAFF` | Impose la double authentification aux techniciens et aux administrateurs | `false` |
-| `TRUSTED_PROXIES` | Adresse du proxy placé devant l'application, pour lire la vraie adresse du visiteur | vide |
+| `TRUSTED_PROXIES` | Adresse du proxy placé devant l'application, pour lire la vraie adresse du visiteur (plusieurs adresses ou plages séparées par des virgules, ou `*` pour tout proxy) | vide |
 | `LIMIT_TICKETS_PER_HOUR` | Tickets qu'un compte peut créer par heure | `20` |
 | `LIMIT_MESSAGES_PER_MINUTE` | Messages qu'un compte peut envoyer par minute, sur le site comme par l'API mobile | `10` |
 | `LIMIT_API_REQUESTS_PER_MINUTE` | Appels de l'API mobile par minute et par compte | `120` |
