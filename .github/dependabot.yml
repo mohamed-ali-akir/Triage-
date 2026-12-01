@@ -18,7 +18,11 @@ updates:
       interval: monthly
     open-pull-requests-limit: 5
 
+  # The shared steps of the mobile jobs live in .github/actions/android: listed here too,
+  # otherwise Dependabot only reads .github/workflows.
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: monthly
