@@ -35,13 +35,22 @@ class FortifyServiceProvider extends ServiceProvider
     /**
      * A deactivated account is refused exactly like a wrong password,
      * so the login form does not reveal which accounts exist.
+     * Both fields are bounded like the mobile API (Api\LoginRequest): nothing of unlimited
+     * size reaches the hash or the security journal.
      */
     private function authenticateActiveUsersOnly(): void
     {
-        Fortify::authenticateUsing(fn (Request $request): ?User => app(CredentialChecker::class)->check(
-            $request->string('email')->toString(),
-            $request->string('password')->toString(),
-        ));
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $request->validate([
+                'email' => ['required', 'string', 'max:255'],
+                'password' => ['required', 'string', 'max:255'],
+            ]);
+
+            return app(CredentialChecker::class)->check(
+                $request->string('email')->toString(),
+                $request->string('password')->toString(),
+            );
+        });
     }
 
     /**
