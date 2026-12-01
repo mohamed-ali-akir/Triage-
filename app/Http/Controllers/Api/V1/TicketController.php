@@ -12,6 +12,10 @@ use Illuminate\Support\Facades\Gate;
 
 class TicketController extends Controller
 {
+    // The detail carries the latest messages only, like the web page when it opens:
+    // a thread of several hundred messages is not sent to a phone in one answer.
+    public const MESSAGES_SHOWN = 50;
+
     /**
      * The tickets assigned to the technician, most urgent first.
      * Closed tickets are left out unless a status is asked for.
@@ -34,11 +38,22 @@ class TicketController extends Controller
     {
         Gate::authorize('view', $ticket);
 
+        // Same rule as the web: the scope decides which messages this user may read.
+        $visible = fn ($query) => $query->visibleTo($request->user());
+
         $ticket->load([
             'requester', 'assignee', 'category',
-            // Same rule as the web: the scope decides which messages this user may read.
-            'messages' => fn ($query) => $query->visibleTo($request->user())->with('author'),
+            'messages' => fn ($query) => $visible($query)
+                ->with('author')
+                ->reorder()
+                ->latest('created_at')
+                ->latest('id')
+                ->limit(self::MESSAGES_SHOWN),
         ]);
+        $ticket->loadCount(['messages as visible_messages_count' => $visible]);
+
+        // Read newest first to keep the latest ones, shown oldest first like the web.
+        $ticket->setRelation('messages', $ticket->messages->reverse()->values());
 
         return new TicketResource($ticket);
     }

@@ -127,6 +127,10 @@ Le détail ajoute la description, le fil de discussion (notes internes comprises
 technicien a le droit de faire** : l'application affiche un bouton par statut de
 `allowed_statuses`, sans connaître elle-même la machine à états.
 
+Comme la page web à son ouverture, le fil ne contient que les 50 derniers messages, du plus ancien
+au plus récent ; `earlier_messages_count` donne le nombre de messages plus anciens laissés de côté
+(lisibles sur le site).
+
 Réponse `200` :
 
 ```json
@@ -153,6 +157,7 @@ Réponse `200` :
                 "created_at": "2026-11-23T12:19:50+01:00"
             }
         ],
+        "earlier_messages_count": 0,
         "allowed_statuses": [ { "value": "in_progress", "label": "En cours" } ],
         "can_reply": true
     }
