@@ -6,6 +6,8 @@ import fr.triage.mobile.core.data.ApiResult
 import fr.triage.mobile.core.data.AuthRepository
 import fr.triage.mobile.core.data.InMemoryTokenStore
 import fr.triage.mobile.core.data.TicketRepository
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -295,6 +297,22 @@ class RepositoryTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
 
         auth.logout()
+
+        assertFalse(auth.isLoggedIn())
+    }
+
+    @Test
+    fun `logout forgets the token even when the screen is closed during the call`() = runTest {
+        tokens.save("12|abc")
+        // The server receives the request and never answers.
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+
+        val logout = launch { auth.logout() }
+        testScheduler.runCurrent()
+        server.takeRequest()
+
+        // Leaving the screen cancels its coroutines while the call is still waiting.
+        logout.cancelAndJoin()
 
         assertFalse(auth.isLoggedIn())
     }
