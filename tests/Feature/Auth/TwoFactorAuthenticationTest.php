@@ -52,6 +52,27 @@ test('two-factor authentication is active only after a valid code', function () 
     $this->get('/profile')->assertOk()->assertSee('Activée')->assertSee('codes de secours');
 });
 
+test('the recovery codes are shown only after the password is typed again', function () {
+    $user = User::factory()->technician()->withTwoFactor()->create();
+    $code = $user->recoveryCodes()[0];
+
+    // An open session is not enough to copy the codes.
+    $this->actingAs($user)->get('/profile')
+        ->assertOk()
+        ->assertSee('codes de secours')
+        ->assertDontSee($code)
+        ->assertSee(route('profile.recovery-codes'));
+
+    $this->get('/profile/recovery-codes')->assertRedirect('/user/confirm-password');
+
+    // Password confirmed: back to the profile, codes displayed.
+    $this->withSession(['auth.password_confirmed_at' => time()])
+        ->get('/profile/recovery-codes')
+        ->assertRedirect('/profile');
+
+    $this->get('/profile')->assertOk()->assertSee($code);
+});
+
 test('a user with two-factor authentication is asked for a code at login', function () {
     $user = User::factory()->technician()->withTwoFactor()->create();
 

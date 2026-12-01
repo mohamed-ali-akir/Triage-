@@ -93,7 +93,8 @@ incomplètes. Chacune a maintenant son test.
 | Confirmation, changement et réinitialisation du mot de passe sans limite d'essais | 5 essais par minute | `FortifyServiceProvider` | `AccountProtectionTest` |
 | L'API répondait `Access-Control-Allow-Origin: *` | Aucun chemin ouvert aux autres sites | `config/cors.php` | `HardeningTest` |
 | `db:seed --class=DemoSeeder` créait les comptes de démonstration en production | Le seeder vérifie lui-même l'environnement | `DemoSeeder` | `DeploymentCheckTest` |
-| Recherches et champs de connexion de taille illimitée | 150 caractères pour une recherche, 255 pour l'e-mail et le mot de passe | `TicketQueue`, `KbController`, `Api/LoginRequest` | `TicketQueueTest`, `AuthApiTest` |
+| Recherches et champs de connexion de taille illimitée | 150 caractères pour une recherche, 255 pour l'e-mail et le mot de passe (site et API) | `TicketQueue`, `KbController`, `Api/LoginRequest`, `FortifyServiceProvider` | `TicketQueueTest`, `AuthApiTest`, `HardeningTest` |
+| Les codes de secours de la double authentification s'affichaient sur le profil à toute session ouverte | Affichés seulement après avoir retapé le mot de passe (3 h) | `ProfileController`, `routes/web.php` | `TwoFactorAuthenticationTest` |
 | Ouvrir une notification par un lien (GET) la marquait comme lue | La route est en POST | `routes/web.php`, `NotificationController` | `TicketNotificationTest` |
 | Un article de la base de connaissances partait tel quel dans le prompt | Balises neutralisées, mots de passe retirés | `ReplySuggester` | `ReplySuggestionTest` |
 | `MAIL_MAILER=log` en production : aucun e-mail ne part | `triage:check-deployment` le signale | `CheckDeployment` | `DeploymentCheckTest` |

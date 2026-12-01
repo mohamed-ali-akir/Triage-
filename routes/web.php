@@ -25,6 +25,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/', HomeController::class)->name('home');
 
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/profile/recovery-codes', [ProfileController::class, 'recoveryCodes'])
+        ->middleware('password.confirm')
+        ->name('profile.recovery-codes');
 
     Route::resource('tickets', TicketController::class)->only(['index', 'create', 'store', 'show'])
         ->middlewareFor('store', 'throttle:ticket-creation');
