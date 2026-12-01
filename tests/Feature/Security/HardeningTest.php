@@ -149,6 +149,22 @@ describe('the security journal', function () {
             ->not->toContain('mauvais-mot-de-passe');
     });
 
+    test('refuses an oversized login before the hash and the journal', function () {
+        $longEmail = str_repeat('a', 250).'@exemple.fr';
+
+        $this->from('/login')
+            ->post('/login', ['email' => $longEmail, 'password' => 'password'])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('email');
+
+        $this->from('/login')
+            ->post('/login', ['email' => 'tech1@triage.test', 'password' => str_repeat('x', 256)])
+            ->assertSessionHasErrors('password');
+
+        $this->assertGuest();
+        expect(File::exists($this->journal) ? File::get($this->journal) : '')->not->toContain('login.failed');
+    });
+
     test('records who changed an account and what, never the new password', function () {
         $admin = User::factory()->admin()->create();
         $user = User::factory()->create();

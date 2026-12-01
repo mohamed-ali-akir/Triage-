@@ -30,7 +30,8 @@ class NotificationController extends Controller
 
     public function markAllAsRead(Request $request): RedirectResponse
     {
-        $request->user()->unreadNotifications->markAsRead();
+        // One UPDATE, instead of loading every unread notification and saving them one by one.
+        $request->user()->unreadNotifications()->update(['read_at' => now()]);
 
         return back()->with('success', 'Toutes les notifications ont été marquées comme lues.');
     }

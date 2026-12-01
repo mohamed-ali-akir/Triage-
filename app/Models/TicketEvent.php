@@ -43,21 +43,57 @@ class TicketEvent extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function oldLabel(): ?string
+    /**
+     * @param  array{categories: array<int|string, string>, users: array<int|string, string>}|null  $names  from namesFor()
+     */
+    public function oldLabel(?array $names = null): ?string
     {
-        return $this->labelFor($this->old_value);
+        return $this->labelFor($this->old_value, $names);
     }
 
-    public function newLabel(): ?string
+    /**
+     * @param  array{categories: array<int|string, string>, users: array<int|string, string>}|null  $names  from namesFor()
+     */
+    public function newLabel(?array $names = null): ?string
     {
-        return $this->labelFor($this->new_value);
+        return $this->labelFor($this->new_value, $names);
+    }
+
+    /**
+     * The names of the categories and accounts a whole history refers to, read in two queries:
+     * without them, each assignment or category change of the history cost one query per value.
+     *
+     * @param  iterable<TicketEvent>  $events
+     * @return array{categories: array<int|string, string>, users: array<int|string, string>}
+     */
+    public static function namesFor(iterable $events): array
+    {
+        $categoryIds = [];
+        $userIds = [];
+
+        foreach ($events as $event) {
+            $values = array_filter([$event->old_value, $event->new_value], fn (?string $value): bool => $value !== null);
+
+            match ($event->type) {
+                TicketEventType::CategoryChanged => array_push($categoryIds, ...$values),
+                TicketEventType::Assigned => array_push($userIds, ...$values),
+                default => null,
+            };
+        }
+
+        return [
+            'categories' => $categoryIds === [] ? [] : Category::query()->whereKey(array_unique($categoryIds))->pluck('name', 'id')->all(),
+            'users' => $userIds === [] ? [] : User::query()->whereKey(array_unique($userIds))->pluck('name', 'id')->all(),
+        ];
     }
 
     /**
      * Values are stored raw (enum value or id) so they stay usable for statistics.
      * This turns one of them into a text for the history screen.
+     *
+     * @param  array{categories: array<int|string, string>, users: array<int|string, string>}|null  $names
      */
-    private function labelFor(?string $value): ?string
+    private function labelFor(?string $value, ?array $names): ?string
     {
         if ($value === null) {
             return null;
@@ -67,8 +103,8 @@ class TicketEvent extends Model
             TicketEventType::Created => null,
             TicketEventType::StatusChanged => TicketStatus::from($value)->label(),
             TicketEventType::PriorityChanged => TicketPriority::from($value)->label(),
-            TicketEventType::CategoryChanged => Category::query()->find($value)->name ?? 'Catégorie supprimée',
-            TicketEventType::Assigned => User::query()->find($value)->name ?? 'Compte supprimé',
+            TicketEventType::CategoryChanged => ($names === null ? Category::query()->find($value)?->name : $names['categories'][$value] ?? null) ?? 'Catégorie supprimée',
+            TicketEventType::Assigned => ($names === null ? User::query()->find($value)?->name : $names['users'][$value] ?? null) ?? 'Compte supprimé',
         };
     }
 }

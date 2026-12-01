@@ -35,7 +35,8 @@ app/src/main/java/fr/triage/mobile/
     ├── tickets/               liste des tickets assignés
     └── ticket/                détail, statut, discussion, réponse
 
-app/src/main/res/values/strings.xml   tous les textes affichés par les écrans
+app/src/main/res/values/strings.xml   les textes des écrans (les messages d'erreur de l'API sont dans
+                                      core/…/ApiResult.kt : core est un module JVM, sans ressources Android)
 ```
 
 Chaque écran suit le même schéma : un `ViewModel` expose un état immuable (`StateFlow`), l'écran
@@ -122,6 +123,9 @@ que le Kotlin et le Laravel s'accordent. Il est ignoré tant que l'adresse n'est
 php artisan migrate:fresh --seed && php artisan serve
 TRIAGE_API_URL=http://127.0.0.1:8000/api/v1/ ./gradlew :core:test
 ```
+
+La CI le lance à chaque poussée, dans le job de l'émulateur, contre le serveur de démonstration,
+et échoue si le rapport le montre ignoré.
 
 ### Test sur émulateur
 

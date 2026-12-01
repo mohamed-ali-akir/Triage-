@@ -35,10 +35,14 @@ class AuthRepository(
     /**
      * Revoke the token on the server, then forget it. The token is forgotten
      * even without network: the user asked to be logged out of this phone.
+     * It is also forgotten when the call is cancelled (the screen was closed meanwhile).
      */
     suspend fun logout() {
-        safeApiCall { api.logout() }
-        tokenStore.clear()
+        try {
+            safeApiCall { api.logout() }
+        } finally {
+            tokenStore.clear()
+        }
     }
 }
 

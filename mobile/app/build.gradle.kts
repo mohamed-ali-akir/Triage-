@@ -112,6 +112,10 @@ val checkReleaseConfiguration by tasks.registering {
             if (!url.startsWith("https://")) {
                 add("La version release doit utiliser HTTPS : -Ptriage.apiBaseUrl=https://support.exemple.fr/api/v1/ (reçu : \"$url\").")
             }
+            // Retrofit throws at start-up when the address does not end with a slash.
+            if (!url.endsWith("/")) {
+                add("L'adresse de l'API doit finir par / : -Ptriage.apiBaseUrl=https://support.exemple.fr/api/v1/ (reçu : \"$url\").")
+            }
             if (pins.isEmpty()) {
                 add("La version release doit épingler le certificat du serveur : -Ptriage.certificatePins=sha256/...=,sha256/...= (voir mobile/README.md).")
             }

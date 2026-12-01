@@ -9,6 +9,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\TicketAssignedNotification;
 use App\Services\Tickets\TicketWorkflow;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
@@ -107,6 +108,14 @@ test('only technicians take tickets', function (string $state) {
     expect($ticket->refresh()->assignee_id)->toBeNull();
 })->with(['requester', 'admin']);
 
+test('someone who may not give a ticket gets a 403, not the validation errors that list the technicians', function () {
+    $ticket = Ticket::factory()->triaged()->create();
+
+    $this->actingAs($ticket->requester)
+        ->patch("/tickets/{$ticket->id}/assign", ['assignee_id' => 999999])
+        ->assertForbidden();
+});
+
 test('a resolved or closed ticket cannot change hands', function (TicketStatus $status) {
     $ticket = Ticket::factory()->assignedTo($this->technician, $status)->create();
     $colleague = User::factory()->technician()->create();
@@ -150,6 +159,37 @@ test('the whole life of a ticket, from creation to closure', function () {
         ->assertOk()
         ->assertSee('Historique')
         ->assertSee($this->technician->name);
+});
+
+test('the history names every technician and category without one query per line', function () {
+    $requester = User::factory()->create();
+    $ticket = Ticket::factory()->triaged()->create(['requester_id' => $requester->id]);
+
+    $queriesFor = function () use ($requester, $ticket): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($requester)->get("/tickets/{$ticket->id}")->assertOk();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    $before = $queriesFor();
+
+    // Twelve more lines: six reassignments and six category changes, each naming two records.
+    $technicians = User::factory()->technician()->count(7)->create();
+    $categories = Category::factory()->count(7)->create();
+    foreach (range(1, 6) as $i) {
+        $ticket->events()->create(['type' => TicketEventType::Assigned, 'old_value' => $technicians[$i - 1]->id, 'new_value' => $technicians[$i]->id]);
+        $ticket->events()->create(['type' => TicketEventType::CategoryChanged, 'old_value' => $categories[$i - 1]->id, 'new_value' => $categories[$i]->id]);
+    }
+    $categories[0]->delete();
+
+    $response = $this->actingAs($requester)->get("/tickets/{$ticket->id}");
+    $response->assertSee($technicians[6]->name)->assertSee($categories[6]->name)->assertSee('Catégorie supprimée');
+
+    // At most the two queries that read all the names, whatever the length of the history.
+    expect($queriesFor())->toBeLessThanOrEqual($before + 2);
 });
 
 test('a member of the support staff gives a ticket to a chosen technician, who is told', function (string $state) {

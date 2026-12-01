@@ -2,6 +2,7 @@ package fr.triage.mobile.ui
 
 import android.os.Build
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -30,7 +31,8 @@ private const val ROUTE_TICKET = "ticket/{id}"
 @Composable
 fun TriageNavHost(container: AppContainer) {
     val navController = rememberNavController()
-    val start = if (container.authRepository.isLoggedIn()) ROUTE_TICKETS else ROUTE_LOGIN
+    // Read once: the token is decrypted by the Keystore, and only the first screen depends on it.
+    val start = remember { if (container.authRepository.isLoggedIn()) ROUTE_TICKETS else ROUTE_LOGIN }
 
     NavHost(navController = navController, startDestination = start) {
         composable(ROUTE_LOGIN) {

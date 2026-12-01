@@ -32,6 +32,7 @@ Règles :
 - Il n'y a **pas d'inscription publique** : l'administrateur crée les comptes.
 - Un compte désactivé ne peut plus se connecter (on ne supprime pas un compte, pour garder l'historique).
 - L'administrateur consulte les tickets mais ne les traite pas : le traitement revient aux techniciens.
+  Il peut toutefois donner un ticket à un technicien ([D86](DECISIONS.md)).
 
 ## 3. Périmètre fonctionnel
 
@@ -189,11 +190,13 @@ Le détail (MCD, MLD, diagrammes) est dans [`MODELE_DONNEES.md`](MODELE_DONNEES.
 ### 9.1 Sécurité
 
 - Authentification par session (web) et par jeton Sanctum (API mobile).
-- Double authentification (TOTP) disponible, recommandée pour les techniciens et l'administrateur.
+- Double authentification (TOTP) disponible, recommandée pour les techniciens et l'administrateur, et
+  imposable au support par `REQUIRE_2FA_FOR_STAFF` (vérifié par `triage:check-deployment`).
 - Limitation des tentatives de connexion.
 - Validation de toutes les entrées par des Form Requests ; protection CSRF sur tous les formulaires.
 - `composer audit` dans la CI et Dependabot pour suivre les failles des dépendances.
-- Pas de pièces jointes : elles ajoutent une surface d'attaque et ne peuvent pas être anonymisées.
+- Pièces jointes limitées à quelques types lus dans le contenu, sur un disque privé (ajoutées ensuite :
+  [D84](DECISIONS.md) ; au départ, elles étaient hors périmètre).
 
 ### 9.2 RGPD
 
@@ -302,7 +305,6 @@ cinq dont une fragile.
 
 ## 14. Hors périmètre
 
-- Pièces jointes.
 - Recherche par embeddings (le plein texte suffit pour quelques dizaines d'articles).
 - Gestion des services par l'interface.
 - Application mobile pour les utilisateurs (seul le technicien a une application).
