@@ -42,6 +42,5 @@
     <!-- Shared -->
     <string name="back">Retour</string>
     <string name="refresh">Actualiser</string>
-    <string name="retry">Réessayer</string>
     <string name="badge_late">En retard</string>
 </resources>
