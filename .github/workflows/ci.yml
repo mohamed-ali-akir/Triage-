@@ -151,6 +151,18 @@ jobs:
           grep -F "La version release doit utiliser HTTPS" release-refusee.log
           grep -F "La version release doit épingler le certificat" release-refusee.log
 
+      # Retrofit refuses an address without a trailing slash, but only when the app starts:
+      # the release build must refuse it before, with a valid HTTPS address and pin otherwise.
+      - name: La version publiée refuse une adresse sans / final
+        run: |
+          ARGS="-Ptriage.apiBaseUrl=https://triage.invalid/api/v1 -Ptriage.certificatePins=sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+          if ./gradlew :app:assembleRelease $ARGS > release-sans-slash.log 2>&1; then
+            echo "assembleRelease aurait dû échouer avec une adresse sans / final"
+            exit 1
+          fi
+          grep -F "doit finir par /" release-sans-slash.log
+          if grep -F "doit utiliser HTTPS" release-sans-slash.log; then exit 1; fi
+
       # Stopped before the cache of the Gradle dependencies is saved, so that no file is still in use.
       - name: Arrêt de Gradle
         if: always()
