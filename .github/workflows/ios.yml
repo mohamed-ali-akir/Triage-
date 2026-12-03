@@ -170,7 +170,9 @@ jobs:
   ios-e2e:
     name: iOS — parcours sur simulateur (macOS)
     runs-on: macos-15
-    needs: ios-core
+    # After ios-app rather than beside it: started together, the second macOS job waited 15
+    # minutes for a runner, then was cancelled (three times).
+    needs: [ios-core, ios-app]
     timeout-minutes: 50
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
