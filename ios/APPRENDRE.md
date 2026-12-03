@@ -67,3 +67,57 @@ aussi l'ajouter côté Laravel.
 
 1. Pourquoi l'application ne connaît-elle pas la machine à états des tickets ?
 2. Que se passe-t-il si le jeton expire pendant que le technicien consulte un ticket ?
+
+## J3 — Contrat d'API côté Laravel
+
+### Choix
+
+- **Les vraies réponses deviennent des fichiers.** `ApiContractTest` appelle chaque route sur des
+  données fixes et compare la réponse à `contracts/api-v1/<nom>.json`. Les tests Swift décodent
+  les mêmes fichiers : un champ renommé côté Laravel casse les deux côtés dans la même pull
+  request. Écarté : des exemples JSON recopiés à la main, qui finissent par mentir.
+- **Seulement sur SQLite.** Sur MySQL, un identifiant consommé dans une transaction annulée ne
+  revient pas : les identifiants changeraient d'un lancement à l'autre. Le test est donc ignoré
+  sur MySQL, et dit pourquoi.
+- **Le contrat a trouvé des défauts.** Un 401 répondait « Unauthenticated. » en anglais et un 404
+  nommait une classe interne. Les réponses de `/api/*` sont maintenant en français, sans détail
+  interne (D96).
+
+### Exercice
+
+Renomme `is_late` en `late` dans `app/Http/Resources/TicketResource.php`, puis lance
+`php artisan test --filter=ApiContract` : quels tests échouent, et pourquoi ceux-là ? Annule le
+changement (`git checkout app/Http/Resources/TicketResource.php`) et vérifie que les 18 tests
+repassent.
+
+### Questions d'oral
+
+1. Comment savez-vous que l'application iOS et l'API ne divergent pas ?
+2. Pourquoi ne pas lancer ce test sur MySQL, alors que la production utilise MySQL ?
+
+## J4 — Adaptateurs sortants : API et trousseau
+
+### Choix
+
+- **Un port de plus, tout petit.** `TriageAPIClient` ne connaît pas `URLSession` : il passe par
+  `HTTPClient`, une seule méthode `send`. Sous Linux, un faux client répond avec les fichiers du
+  contrat ; dans l'application, `URLSessionHTTPClient` envoie la vraie requête. Écarté :
+  simuler le réseau avec `URLProtocol` partout, qui n'existe pas pareil sous Linux.
+- **Chaque code HTTP a un sens.** 401 donne `sessionExpired` (le jeton est effacé), 403 garde le
+  message du serveur, 422 garde les erreurs par champ (dont `code` pour la double
+  authentification), 429 lit `Retry-After`, 5xx donne `server`, l'absence de réponse donne
+  `offline`. Une annulation reste une annulation : ce n'est pas une panne.
+- **Le trousseau, attaché à l'appareil.** `WhenUnlockedThisDeviceOnly` : lisible téléphone
+  déverrouillé, jamais copié dans une sauvegarde. Écarté : `UserDefaults`, lisible en clair dans
+  une sauvegarde.
+
+### Exercice
+
+Ajoute la route `GET /me` au client : une méthode `profile(token:) async throws -> Technician`.
+Écris d'abord le test dans `ios/TriageKit/Tests/TriageHTTPTests/APIClientTests.swift` avec
+`client(answering: "me")`, en vérifiant l'adresse appelée et le technicien décodé.
+
+### Questions d'oral
+
+1. Comment testez-vous le client de l'API sans serveur ?
+2. Pourquoi la session éphémère, et pourquoi pas de cookie ?

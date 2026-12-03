@@ -166,9 +166,15 @@ sélecteur d'applications, français, mode sombre, tailles de texte dynamiques, 
 
 ## Avancement
 
-- [ ] J1 — Socle et outillage
-- [ ] J2 — Domaine et cas d'utilisation
-- [ ] J3 — Contrat d'API côté Laravel
+- [x] J1 — Socle et outillage. Preuves : `ios-core` vert (Swift 6.4.3, Swift Testing et
+  Observation sous Linux) ; `ios-app` vert, job 144326500529 (XcodeGen, compilation, tests,
+  lancement, capture) ; hook Stop bloquant démontré ; import à rebours refusé (job 144323467843)
+  et import transitif refusé par `check-architecture.swift` (job 144334555315).
+- [x] J2 — Domaine et cas d'utilisation. Preuve : `ios-core` vert sur 9ce2d4e (job
+  144342784137) : architecture, 13 tests du domaine, 24 de l'application, style.
+- [x] J3 — Contrat d'API côté Laravel. Preuves : 18 contrats, jobs Laravel verts sur 9ce2d4e
+  (SQLite PHP 8.3 et 8.4, MySQL où le test est ignoré, style et analyse) ; `is_late` renommé
+  dans `TicketResource` : 4 tests sur 18 échouent, puis 18 passent après annulation.
 - [ ] J4 — Adaptateurs sortants : API et Apple
 - [ ] J5 — Présentation : les ViewModels
 - [ ] J6 — Écrans SwiftUI et composition
