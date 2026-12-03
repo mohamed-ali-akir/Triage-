@@ -175,11 +175,26 @@ sélecteur d'applications, français, mode sombre, tailles de texte dynamiques, 
 - [x] J3 — Contrat d'API côté Laravel. Preuves : 18 contrats, jobs Laravel verts sur 9ce2d4e
   (SQLite PHP 8.3 et 8.4, MySQL où le test est ignoré, style et analyse) ; `is_late` renommé
   dans `TicketResource` : 4 tests sur 18 échouent, puis 18 passent après annulation.
-- [ ] J4 — Adaptateurs sortants : API et Apple
-- [ ] J5 — Présentation : les ViewModels
-- [ ] J6 — Écrans SwiftUI et composition
-- [ ] J7 — Parcours de bout en bout sur simulateur
-- [ ] J8 — Sécurité, finition et documentation
+- [x] J4 — Adaptateurs sortants : API et Apple. Preuves sur 6f85e62 : `ios-core` (job
+  144436441038), « Contract of the API » et « Answers outside the contract », 25 tests (18
+  contrats décodés, chaque code HTTP, hors ligne, annulation) ; `ios-app` (job 144436443230),
+  `KeychainCredentialStoreTests` (dont `accessibility` et `clear`) et
+  `URLSessionHTTPClientTests` sur simulateur.
+- [x] J5 — Présentation : les ViewModels. Preuve : `ios-core` sur 6f85e62, 49 tests en 7 suites
+  (connexion, liste, détail, session, annulation, erreurs d'écran) ; relecture par un agent
+  neuf, corrections testées.
+- [x] J6 — Écrans SwiftUI et composition. Preuves : `ios-app` vert sur 6f85e62 (compilation,
+  `check-strings.py`, lancement et capture, 22 tests sur simulateur dont `AppContainerTests` et
+  `ConfigurationTests`).
+- [x] J7 — Parcours de bout en bout sur simulateur. Preuve : `ios-e2e` vert sur 6f85e62 (job
+  144437105472) : connexion de `tech1@triage.test` en 0,64 s, liste, ticket 7, statut « Résolu »,
+  « Clos » proposé ; captures publiées (artefact `captures-ios-parcours`, 694 Ko). Cause des
+  échecs précédents dans D103.
+- [x] J8 — Sécurité, finition et documentation. Preuves : 22 tests sur simulateur, dont
+  `AppLockTests` (5), `PrivacyTests`, `DebugTransportSecurityTests` ; vérification de Release
+  « https://support.example.com/api/v1/, aucune exception ATS, manifeste de confidentialité
+  présent » ; `check-logs.py` ; D97 à D103, `docs/SECURITE.md`, `ios/README.md`, `README.md`,
+  `ios/APPRENDRE.md`. CI complète verte sur 6f85e62 (11 jobs).
 
 ## Décisions prises (et pourquoi)
 

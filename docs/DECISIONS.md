@@ -719,3 +719,10 @@ Le verrouillage s'active dans le menu du compte. Il utilise `.deviceOwnerAuthent
 ID échoue, le code de l'iPhone déverrouille, et le technicien n'est jamais bloqué hors de ses
 tickets. Le réglage est un booléen dans `UserDefaults`, déclaré dans `PrivacyInfo.xcprivacy`.
 L'écran est masqué dès que l'application quitte le premier plan, même sans Face ID.
+
+### D103 — Le serveur du parcours iOS hache au coût 4
+
+Pendant le parcours, Xcode et le simulateur chargent tant le runner que `/up` met jusqu'à 20 s.
+La connexion, seule requête qui calcule un hachage bcrypt, dépassait alors le délai de 20 s de
+l'application. Ce serveur de test hache au coût 4, comme `phpunit.xml`, avec OPcache et quatre
+processus PHP. Le délai de l'application ne change pas : il vaut pour un vrai réseau.
