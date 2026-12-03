@@ -67,3 +67,63 @@ aussi l'ajouter côté Laravel.
 
 1. Pourquoi l'application ne connaît-elle pas la machine à états des tickets ?
 2. Que se passe-t-il si le jeton expire pendant que le technicien consulte un ticket ?
+
+## J5 — Présentation : les ViewModels
+
+### Choix
+
+- **Un ViewModel par écran, `@MainActor @Observable`.** L'état (`phase`, `tickets`, `draft`…) ne
+  change que sur le fil principal : la vue SwiftUI le lit sans verrou, et le compilateur refuse
+  toute écriture depuis un autre fil. Les cas d'utilisation, eux, sont des structures `Sendable`
+  appelées avec `await` : la requête part ailleurs, le résultat revient sur le fil principal.
+  Écarté : `ObservableObject` et `@Published` (Combine), qui n'existe pas sous Linux et
+  redessine la vue à chaque changement, même d'une propriété qu'elle n'affiche pas.
+- **Les erreurs sont des cas, pas des phrases.** `ScreenError` dit *ce qui* s'est passé
+  (`offline`, `forbidden(message:)`…) ; la vue choisit la phrase dans le catalogue de chaînes
+  (J6). Un message du serveur, déjà en français, passe tel quel. Écarté : écrire les phrases dans
+  le package, impossibles à traduire et à vérifier hors de l'interface.
+- **La session expirée n'est pas une erreur d'écran.** Chaque ViewModel reçoit une fermeture
+  `onSessionExpired` ; elle prévient `SessionModel`, qui ramène à l'écran de connexion avec
+  `didExpire`. Écarté : un cas `sessionExpired` que chaque écran devrait penser à traiter.
+- **Une action à la fois.** `isSubmitting`, `isSending`, `isLoadingNextPage` passent à vrai
+  *avant* le premier `await` : un deuxième appui pendant la requête est ignoré. Comme tout se
+  passe sur le fil principal, aucun verrou n'est nécessaire.
+- **Une réponse périmée est jetée.** Un compteur (`generation`) augmente à chaque chargement de
+  la première page : si le filtre change pendant une requête, l'ancienne réponse ne remplace pas
+  la nouvelle liste. Écarté : annuler la tâche, que le ViewModel ne possède pas (c'est la vue
+  qui lance les tâches avec `.task`).
+- **Le mot de passe ne reste pas en mémoire.** Après une connexion réussie, `password` et `code`
+  sont vidés : le test `success` de `LoginViewModelTests` le vérifie.
+- **Tester une requête en cours.** `CallGate` (dans `TriageTestSupport`) retient les appels d'un
+  faux port : le test regarde l'écran pendant la requête (rafraîchissement, double envoi), puis
+  ouvre la porte.
+
+### Exercice
+
+Ajoute à `TicketDetailViewModel` une propriété calculée `canSend` : vraie quand le technicien
+peut répondre, que le brouillon n'est pas vide une fois les espaces retirés, et qu'aucun envoi
+n'est en cours. Écris d'abord le test dans
+`ios/TriageKit/Tests/TriagePresentationTests/TicketDetailViewModelTests.swift` :
+
+```swift
+@Test("The send button is enabled only with some text")
+func canSend() async {
+    let context = TicketContext()
+    let model = await loadedModel(context, Samples.detail())
+
+    model.draft = "   "
+    #expect(!model.canSend)
+
+    model.draft = "Je regarde."
+    #expect(model.canSend)
+}
+```
+
+Puis demande-toi pourquoi `send()` doit quand même appliquer `MessageRules` : le bouton n'est
+qu'un confort, la règle est dans le cas d'utilisation.
+
+### Questions d'oral
+
+1. Pourquoi vos ViewModels sont-ils isolés sur le fil principal, et qu'est-ce qui empêche deux
+   envois du même message ?
+2. Comment testez-vous l'écran de connexion sans interface, sans réseau et sans iPhone ?

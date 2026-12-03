@@ -48,13 +48,22 @@ public enum Samples {
         )
     }
 
-    public static func detail(id: Int = 7, allowedStatuses: [TicketStatus] = [waitingUser, resolved]) -> TicketDetail {
+    /// Tickets numbered after the given identifiers, to fill a page.
+    public static func tickets(_ ids: ClosedRange<Int>) -> [TicketSummary] {
+        ids.map { ticket(id: $0, title: "Ticket \($0)") }
+    }
+
+    public static func detail(
+        id: Int = 7,
+        allowedStatuses: [TicketStatus] = [waitingUser, resolved],
+        canReply: Bool = true
+    ) -> TicketDetail {
         TicketDetail(
             summary: ticket(id: id),
             description: "Le client VPN affiche « Échec de l'authentification ».",
             messages: [message(), message(id: 16, body: "Certificat expiré.", isInternal: true)],
             allowedStatuses: allowedStatuses,
-            canReply: true
+            canReply: canReply
         )
     }
 
