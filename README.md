@@ -54,7 +54,7 @@ Les versions sont celles de `composer.json`, de `package.json` et de
 | Analyse statique | Larastan (PHPStan niveau 6) | `^3.15` |
 | Style du code | Laravel Pint | `^1.27` |
 | IA | API Claude (Anthropic) ou modèle local avec Ollama | au choix dans `.env` |
-| Application mobile | Kotlin, Jetpack Compose, Retrofit | 2.0.21, BOM 2024.12.01, 2.11.0 |
+| Application mobile | Kotlin, Jetpack Compose, Retrofit | 2.5.0, BOM 2026.12.00, 3.0.0 |
 
 ## Démarrer
 

@@ -1,6 +1,8 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+// No Kotlin Android plugin: AGP 9 compiles the Kotlin code itself.
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -19,7 +21,9 @@ val certificatePins: List<String> = providers.gradleProperty("triage.certificate
 
 android {
     namespace = "fr.triage.mobile"
-    compileSdk = 35
+    // Required by Compose 1.13. The target stays at 35: raising it changes how Android treats
+    // the application, which is a separate change.
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "fr.triage.mobile"
@@ -57,13 +61,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 

@@ -634,3 +634,10 @@ Le tableau de bord garde cinq minutes les trois chiffres qui parcourent tous les
 (délais moyens, retards). Les autres sont une requête groupée chacun et restent en direct. Le
 cache ne contient que des nombres : `config/cache.php` interdit de reconstruire des objets PHP
 depuis le cache, pour qu'une fuite de la clé de l'application ne permette pas d'en injecter.
+
+### D104 — Les bibliothèques Android mises à niveau ensemble
+
+Compose 1.13 exige le plugin Android 9.1 et `compileSdk` 37 ; les coroutines 1.11 et OkHttp 5
+exigent Kotlin 2.2. Les quatre pull requests de Dependabot échouaient donc chacune seule : la
+mise à niveau est faite d'un bloc (Gradle 9.9, plugin Android 9.5, Kotlin 2.5). Le plugin Android 9
+compile lui-même le Kotlin. `targetSdk` reste à 35 : le relever change le comportement d'Android.
