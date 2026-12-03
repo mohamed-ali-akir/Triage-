@@ -21,9 +21,13 @@ val certificatePins: List<String> = providers.gradleProperty("triage.certificate
 
 android {
     namespace = "fr.triage.mobile"
-    // Required by Compose 1.13. The target stays at 35: raising it changes how Android treats
-    // the application, which is a separate change.
-    compileSdk = 37
+    // Compose 1.13 compiles against Android 37.1, a minor API level. The target stays at 35:
+    // raising it changes how Android treats the application, which is a separate change.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "fr.triage.mobile"
@@ -105,7 +109,7 @@ dependencies {
 // A release build is meant for real phones: it must reach the server over HTTPS and only accept
 // the certificate of that server. The check runs before any release compilation (assembleRelease,
 // bundleRelease...), not when Gradle reads this file, so the debug build keeps its HTTP default.
-val checkReleaseConfiguration by tasks.registering {
+val checkReleaseConfiguration = tasks.register("checkReleaseConfiguration") {
     group = "verification"
     description = "Refuses a release build without an HTTPS API address and certificate pins."
 

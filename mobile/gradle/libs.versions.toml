@@ -1,5 +1,5 @@
 # One place for every version used by the two modules.
-# Upgraded together at the end of 2026: Compose 1.13 needs AGP 9.1 and compileSdk 37, and the
+# Upgraded together at the end of 2026: Compose 1.13 needs AGP 9.1 and compileSdk 37.1, and the
 # recent coroutines and OkHttp need Kotlin 2.2 or later (see docs/DECISIONS.md, D104).
 
 [versions]
