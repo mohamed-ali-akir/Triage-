@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\TicketStatusChangedNotification;
 use App\Services\Dashboard\DashboardStatistics;
 use App\Services\Privacy\TicketAnonymizer;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
@@ -162,6 +163,31 @@ test('a ticket resolved for a week is closed automatically and its requester is 
     expect($old->events()->latest('id')->first()->user_id)->toBeNull();
 
     Notification::assertSentTo($this->requester, TicketStatusChangedNotification::class);
+});
+
+test('a ticket reopened while the closing runs is left open, and the others are still closed', function () {
+    Notification::fake();
+
+    $reopened = resolvedTicket();
+    $reopened->forceFill(['resolved_at' => now()->subDays(8)])->save();
+    $other = resolvedTicket();
+    $other->forceFill(['resolved_at' => now()->subDays(9)])->save();
+
+    // The requester answers after the command has read the list, before it reaches this ticket.
+    $done = false;
+    Ticket::retrieved(function (Ticket $ticket) use ($reopened, &$done): void {
+        if (! $done && $ticket->is($reopened)) {
+            $done = true;
+            DB::table('tickets')->where('id', $reopened->id)->update(['status' => TicketStatus::InProgress->value]);
+        }
+    });
+
+    $this->artisan('triage:close-resolved')
+        ->expectsOutputToContain('1 ticket(s) clos automatiquement')
+        ->assertSuccessful();
+
+    expect($reopened->refresh()->status)->toBe(TicketStatus::InProgress)
+        ->and($other->refresh()->status)->toBe(TicketStatus::Closed);
 });
 
 test('the delay before the automatic closing is configurable', function () {
