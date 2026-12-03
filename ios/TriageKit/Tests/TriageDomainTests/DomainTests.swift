@@ -15,6 +15,24 @@ struct SessionTests {
         #expect(token.rawValue == "12|secret-value")
     }
 
+    @Test("Neither the token nor the password appear in a dump")
+    func dumpIsRedacted() {
+        let session = Session(
+            token: AccessToken("12|secret-value"),
+            expiresAt: Date(timeIntervalSince1970: 0),
+            technician: Technician(id: 1, name: "Thomas", email: "t@triage.test")
+        )
+        let credentials = Credentials(email: "a@b.fr", password: "hunter2-secret", code: "123456", deviceName: "iPhone")
+        var output = ""
+
+        dump(session, to: &output)
+        dump(credentials, to: &output)
+
+        #expect(!output.contains("secret"))
+        #expect(!output.contains("123456"))
+        #expect(output.contains("a@b.fr"))
+    }
+
     @Test("The password and the code never appear when credentials are printed")
     func credentialsAreRedacted() {
         let credentials = Credentials(email: "a@b.fr", password: "hunter2-secret", code: "123456", deviceName: "iPhone")

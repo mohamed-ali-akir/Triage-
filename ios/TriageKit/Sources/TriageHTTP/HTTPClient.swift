@@ -9,7 +9,11 @@ public protocol HTTPClient: Sendable {
     func send(_ request: HTTPRequest) async throws -> HTTPResponse
 }
 
-public struct HTTPRequest: Hashable, Sendable {
+/// A request to the API. It carries the token in its `Authorization` header: its description and
+/// its mirror (`dump`, the debugger) show neither the headers nor the body.
+public struct HTTPRequest: Hashable, Sendable, CustomStringConvertible, CustomDebugStringConvertible,
+    CustomReflectable
+{
     public enum Method: String, Sendable {
         case get = "GET"
         case post = "POST"
@@ -26,6 +30,16 @@ public struct HTTPRequest: Hashable, Sendable {
         self.url = url
         self.headers = headers
         self.body = body
+    }
+
+    public var description: String {
+        "HTTPRequest(\(method.rawValue) \(url.absoluteString), headers: •••, body: \(body?.count ?? 0) bytes)"
+    }
+
+    public var debugDescription: String { description }
+
+    public var customMirror: Mirror {
+        Mirror(self, children: ["method": method, "url": url], displayStyle: .struct)
     }
 }
 

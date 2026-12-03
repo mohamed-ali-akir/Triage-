@@ -49,8 +49,11 @@ public final class TicketListViewModel {
         await loadFirstPage(keepingList: phase == .loaded || phase == .empty)
     }
 
+    /// Shows the tickets of another status: the list of the previous filter is emptied at once.
     public func select(filter: TicketStatusFilter?) async {
         self.filter = filter
+        tickets = []
+        canLoadMore = false
         await load()
     }
 

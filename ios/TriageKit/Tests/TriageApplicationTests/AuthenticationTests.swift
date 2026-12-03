@@ -43,6 +43,7 @@ struct LogInTests {
             ("", "secret", ValidationIssue.emailRequired),
             ("   ", "secret", .emailRequired),
             ("tech1@triage.test", "", .passwordRequired),
+            ("tech1@triage.test", "   ", .passwordRequired),
         ]
     )
     func missingFields(email: String, password: String, issue: ValidationIssue) async {

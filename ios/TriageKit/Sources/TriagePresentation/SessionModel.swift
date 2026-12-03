@@ -48,4 +48,14 @@ public final class SessionModel {
         session = nil
         didExpire = true
     }
+
+    /// Like `sessionDidExpire()`, for the screens of the session that holds `token`: a refusal of
+    /// an old token, arriving after a new login, does not end the new session.
+    public func sessionDidExpire(for token: AccessToken) {
+        guard session?.token == token else {
+            return
+        }
+
+        sessionDidExpire()
+    }
 }

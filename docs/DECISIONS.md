@@ -691,3 +691,10 @@ Le jeton, son expiration et le profil sont rangés dans le trousseau avec
 `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` : lisibles seulement téléphone déverrouillé, absents
 des sauvegardes et d'un nouvel iPhone. Le mot de passe n'est jamais stocké. Un élément illisible
 (ancienne version) est effacé : l'application revient à l'écran de connexion au lieu d'échouer.
+
+### D99 — Pas d'épinglage de certificat dans la version 1
+
+L'épinglage fige dans l'application la clé du certificat du serveur. Le serveur réel de
+l'entreprise n'existe pas encore : il n'y a pas de clé à épingler, et une clé mal choisie bloque
+toute l'application au renouvellement du certificat. La version 1 s'appuie sur ATS (HTTPS imposé,
+TLS 1.2 minimum). L'épinglage se branchera dans `URLSessionHTTPClient`, par un délégué de session.

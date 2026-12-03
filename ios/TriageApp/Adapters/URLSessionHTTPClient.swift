@@ -33,7 +33,17 @@ struct URLSessionHTTPClient: HTTPClient {
             urlRequest.setValue(value, forHTTPHeaderField: name)
         }
 
-        let (data, response) = try await session.data(for: urlRequest)
+        let data: Data
+        let response: URLResponse
+        do {
+            let answer = try await session.data(for: urlRequest)
+            data = answer.0
+            response = answer.1
+        } catch let error as URLError where error.code == .cancelled {
+            // URLSession reports a cancelled task as an error: the client must see a cancellation,
+            // not an unreachable server.
+            throw CancellationError()
+        }
         guard let response = response as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
         }

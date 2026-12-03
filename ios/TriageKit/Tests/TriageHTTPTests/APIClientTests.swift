@@ -380,4 +380,20 @@ struct UnexpectedAnswerTests {
 
         #expect(response.headers["retry-after"] == "30")
     }
+
+    @Test("A request shows neither its token nor its body when printed or dumped")
+    func requestIsRedacted() throws {
+        let request = HTTPRequest(
+            method: .post,
+            url: baseURL.appendingPathComponent("login"),
+            headers: ["Authorization": "Bearer 12|secret-value"],
+            body: Data(#"{"password":"hunter2-secret"}"#.utf8)
+        )
+        var output = "\(request) \(String(reflecting: request))"
+
+        dump(request, to: &output)
+
+        #expect(!output.contains("secret"))
+        #expect(output.contains("/api/v1/login"))
+    }
 }

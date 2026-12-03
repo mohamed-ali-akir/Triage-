@@ -206,3 +206,5 @@ sélecteur d'applications, français, mode sombre, tailles de texte dynamiques, 
 | Présenter le plan de chaque jalon et attendre la validation | Les jalons s'enchaînent sans validation intermédiaire | L'utilisateur a lancé le mode « one-shot » : les décisions sont notées ici |
 | Jalons 0 à 6 | J1 à J8 : le contrat Laravel et les ViewModels deviennent des jalons à part | Pour les exécuter en parallèle de J2 et de J4 |
 | Jalons optionnels 7 à 9 | Exclus | Technicien seul, photos plus tard, pas de compte Apple |
+| J4 : épinglage de certificat facultatif | Non fait | Le certificat du serveur de l'entreprise n'existe pas encore : épingler une clé inconnue n'a pas de sens. HTTPS imposé par ATS (D99) |
+| J5 : « un état immuable par écran » | Des propriétés en lecture seule (`private(set)`), modifiées seulement par le ViewModel | Observation suit chaque propriété : une vue ne se redessine que pour ce qu'elle lit. Les états incohérents relevés à la relecture (filtre changé, erreur restée) sont corrigés et testés |

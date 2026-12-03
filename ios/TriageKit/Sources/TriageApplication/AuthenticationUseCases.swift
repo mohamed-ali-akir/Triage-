@@ -20,7 +20,9 @@ public struct LogIn: Sendable {
             throw TriageError.rejected(.emailRequired)
         }
 
-        guard !password.isEmpty else {
+        // Like the `required` rule of Laravel, a password made of spaces is missing. It is still sent
+        // as typed: spaces can be part of a real password.
+        guard !password.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw TriageError.rejected(.passwordRequired)
         }
 

@@ -15,11 +15,21 @@ final class StubURLProtocol: URLProtocol {
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var answer: (status: Int, headers: [String: String], body: Data)?
+    nonisolated(unsafe) private static var failure: URLError?
     nonisolated(unsafe) private static var received: [Received] = []
 
     static func prepare(status: Int, headers: [String: String], body: Data) {
         lock.withLock {
             answer = (status, headers, body)
+            failure = nil
+            received = []
+        }
+    }
+
+    static func prepareFailure(_ error: URLError) {
+        lock.withLock {
+            answer = nil
+            failure = error
             received = []
         }
     }
@@ -33,6 +43,11 @@ final class StubURLProtocol: URLProtocol {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
+        if let failure = Self.lock.withLock({ Self.failure }) {
+            client?.urlProtocol(self, didFailWithError: failure)
+            return
+        }
+
         let prepared = Self.lock.withLock {
             Self.received.append(
                 Received(
@@ -122,6 +137,26 @@ struct URLSessionHTTPClientTests {
         #expect(response.status == 429)
         #expect(response.headers["retry-after"] == "60")
         #expect(response.body == Data(#"{"message":"Trop"}"#.utf8))
+    }
+
+    @Test("A cancelled task is a cancellation, not an unreachable server")
+    func cancelled() async throws {
+        StubURLProtocol.prepareFailure(URLError(.cancelled))
+        let url = try #require(URL(string: "https://support.example.com/api/v1/tickets"))
+
+        await #expect(throws: CancellationError.self) {
+            try await client.send(HTTPRequest(method: .get, url: url, headers: [:], body: nil))
+        }
+    }
+
+    @Test("No network is passed on as an error of URLSession")
+    func offline() async throws {
+        StubURLProtocol.prepareFailure(URLError(.notConnectedToInternet))
+        let url = try #require(URL(string: "https://support.example.com/api/v1/tickets"))
+
+        await #expect(throws: URLError.self) {
+            try await client.send(HTTPRequest(method: .get, url: url, headers: [:], body: nil))
+        }
     }
 
     @Test("The session keeps no cookie and no cache")

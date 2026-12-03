@@ -42,6 +42,7 @@ struct TicketListViewModelTests {
             TriageError.offline,
             .server(status: 503),
             .forbidden(message: "Réservé aux techniciens."),
+            .rateLimited(retryAfterSeconds: 60),
         ]
     )
     func failure(error: TriageError) async {
@@ -252,5 +253,24 @@ struct TicketListViewModelTests {
 
         #expect(model.tickets == Samples.tickets(5...5))
         #expect(model.filter == .resolved)
+    }
+
+    @Test("Another filter empties the list of the previous one at once")
+    func filterEmptiesTheList() async {
+        let context = TicketContext()
+        await context.gateway.willReturnTickets(.success(Samples.page(Samples.tickets(1...2), lastPage: 2)))
+        let model = context.listModel()
+        await model.load()
+        await context.gateway.gate.close()
+
+        let change = Task { await model.select(filter: .closed) }
+        await context.waitForCalls(2)
+
+        #expect(model.phase == .loading)
+        #expect(model.tickets.isEmpty)
+        #expect(!model.canLoadMore)
+
+        await context.gateway.gate.open()
+        await change.value
     }
 }

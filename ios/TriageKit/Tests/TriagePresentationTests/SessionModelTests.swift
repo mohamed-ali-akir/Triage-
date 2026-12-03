@@ -74,4 +74,20 @@ struct SessionModelTests {
         #expect(store.stored == nil)
         #expect(await gateway.revokedTokens == [Samples.session().token])
     }
+
+    @Test("The refusal of an old token does not end the session opened since")
+    func expiryOfAnOldToken() {
+        let model = makeModel(store: InMemoryCredentialStore())
+        model.didLogIn(Samples.session(token: "2|new"))
+
+        model.sessionDidExpire(for: AccessToken("1|old"))
+
+        #expect(model.session == Samples.session(token: "2|new"))
+        #expect(!model.didExpire)
+
+        model.sessionDidExpire(for: AccessToken("2|new"))
+
+        #expect(model.session == nil)
+        #expect(model.didExpire)
+    }
 }

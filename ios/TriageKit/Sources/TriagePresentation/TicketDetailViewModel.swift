@@ -63,6 +63,9 @@ public final class TicketDetailViewModel {
     /// An internal note follows the same permission as an answer.
     public var canWriteInternalNote: Bool { canReply }
 
+    /// A status change or a message is under way: only one action at a time, like on Android.
+    public var isWorking: Bool { isSending || isChangingStatus }
+
     /// Loads the ticket. A ticket already on screen stays there while it is loaded again.
     public func load() async {
         generation += 1
@@ -80,6 +83,7 @@ public final class TicketDetailViewModel {
             }
 
             phase = .loaded(loaded)
+            actionError = nil
         } catch {
             guard request == generation, let shown = report(error) else {
                 return
@@ -96,7 +100,7 @@ public final class TicketDetailViewModel {
     /// Moves the ticket to one of the statuses the server offered, then loads it again: the
     /// statuses allowed next depend on the new one.
     public func changeStatus(to status: TicketStatus) async {
-        guard !isChangingStatus else {
+        guard !isWorking else {
             return
         }
 
@@ -104,11 +108,26 @@ public final class TicketDetailViewModel {
         actionError = nil
         defer { isChangingStatus = false }
 
+        let updated: TicketSummary
         do {
-            _ = try await changeTicketStatus.execute(ticketID: ticketID, to: status)
+            updated = try await changeTicketStatus.execute(ticketID: ticketID, to: status)
         } catch {
             actionError = report(error)
             return
+        }
+
+        // The new status is shown at once, with no next status until the reload brings them: if
+        // the reload fails, the screen does not offer a transition from the old status.
+        if let shown = detail {
+            phase = .loaded(
+                TicketDetail(
+                    summary: updated,
+                    description: shown.description,
+                    messages: shown.messages,
+                    allowedStatuses: [],
+                    canReply: shown.canReply
+                )
+            )
         }
 
         await load()
@@ -117,7 +136,7 @@ public final class TicketDetailViewModel {
     /// Sends the draft as an answer or as an internal note. The draft is only emptied once the
     /// server accepted it.
     public func send() async {
-        guard !isSending, canReply else {
+        guard !isWorking, canReply else {
             return
         }
 
@@ -125,15 +144,34 @@ public final class TicketDetailViewModel {
         actionError = nil
         defer { isSending = false }
 
+        let sent = draft
+        let message: Message
         do {
-            _ = try await postMessage.execute(ticketID: ticketID, body: draft, isInternal: isInternal)
+            message = try await postMessage.execute(ticketID: ticketID, body: sent, isInternal: isInternal)
         } catch {
             actionError = report(error)
             return
         }
 
-        draft = ""
+        // What the technician typed during the request is kept.
+        if draft == sent {
+            draft = ""
+        }
         isInternal = false
+
+        // The message is in the thread at once, even if the reload fails: it is not sent twice.
+        if let shown = detail, !shown.messages.contains(where: { $0.id == message.id }) {
+            phase = .loaded(
+                TicketDetail(
+                    summary: shown.summary,
+                    description: shown.description,
+                    messages: shown.messages + [message],
+                    allowedStatuses: shown.allowedStatuses,
+                    canReply: shown.canReply
+                )
+            )
+        }
+
         await load()
     }
 

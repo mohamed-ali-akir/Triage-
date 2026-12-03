@@ -14,9 +14,39 @@ public struct SessionKeeper: Sendable {
         self.now = now
     }
 
-    /// The stored session if it is still valid; an expired one is cleared.
+    /// The stored session if it is still valid; an expired one is cleared. A store that cannot be
+    /// read gives no session.
     public func currentSession() -> Session? {
-        guard let session = try? store.load() else {
+        try? validSession()
+    }
+
+    func authorized<Value: Sendable>(_ call: (AccessToken) async throws -> Value) async throws -> Value {
+        // A store that cannot be read (the Keychain of a locked iPhone) is not an expired session:
+        // the error is shown and the session is kept.
+        guard let session = try validSession() else {
+            throw TriageError.sessionExpired
+        }
+
+        do {
+            return try await call(session.token)
+        } catch TriageError.sessionExpired {
+            // Only this token is dead: a session opened since then by a new login is kept.
+            if (try? store.load())?.token == session.token {
+                try? store.clear()
+            }
+            throw TriageError.sessionExpired
+        }
+    }
+
+    private func validSession() throws -> Session? {
+        let stored: Session?
+        do {
+            stored = try store.load()
+        } catch {
+            throw TriageError.storageUnavailable
+        }
+
+        guard let session = stored else {
             return nil
         }
 
@@ -26,18 +56,5 @@ public struct SessionKeeper: Sendable {
         }
 
         return session
-    }
-
-    func authorized<Value: Sendable>(_ call: (AccessToken) async throws -> Value) async throws -> Value {
-        guard let session = currentSession() else {
-            throw TriageError.sessionExpired
-        }
-
-        do {
-            return try await call(session.token)
-        } catch TriageError.sessionExpired {
-            try? store.clear()
-            throw TriageError.sessionExpired
-        }
     }
 }

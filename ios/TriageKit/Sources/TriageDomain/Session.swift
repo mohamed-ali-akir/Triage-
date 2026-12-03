@@ -2,7 +2,9 @@ import Foundation
 
 /// The access token given by the server. Its value never appears in a description, a log or an
 /// error message: printing it shows "AccessToken(•••)".
-public struct AccessToken: Hashable, Sendable, Codable, CustomStringConvertible, CustomDebugStringConvertible {
+public struct AccessToken: Hashable, Sendable, Codable, CustomStringConvertible, CustomDebugStringConvertible,
+    CustomReflectable
+{
     public let rawValue: String
 
     public init(_ rawValue: String) {
@@ -12,10 +14,14 @@ public struct AccessToken: Hashable, Sendable, Codable, CustomStringConvertible,
     public var description: String { "AccessToken(•••)" }
 
     public var debugDescription: String { description }
+
+    public var customMirror: Mirror {
+        Mirror(self, children: [], displayStyle: .struct)
+    }
 }
 
 /// What the technician types to log in. The password is only kept for the time of the request.
-public struct Credentials: Hashable, Sendable, CustomStringConvertible {
+public struct Credentials: Hashable, Sendable, CustomStringConvertible, CustomReflectable {
     public let email: String
     public let password: String
     public let code: String?
@@ -29,6 +35,11 @@ public struct Credentials: Hashable, Sendable, CustomStringConvertible {
     }
 
     public var description: String { "Credentials(email: \(email), password: •••, device: \(deviceName))" }
+
+    /// `dump` and the debugger show the address and the device, never the password or the code.
+    public var customMirror: Mirror {
+        Mirror(self, children: ["email": email, "deviceName": deviceName], displayStyle: .struct)
+    }
 }
 
 /// A logged-in technician: the token, when it expires, and who it belongs to.

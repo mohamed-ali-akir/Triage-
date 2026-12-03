@@ -203,4 +203,123 @@ struct TicketDetailViewModelTests {
         #expect(model.actionError == nil)
         #expect(model.draft == "Je regarde.")
     }
+
+    @Test("An unreachable server is shown when the ticket cannot be loaded")
+    func offline() async {
+        let context = TicketContext()
+        await context.gateway.willReturnTicket(.failure(.offline))
+        let model = context.detailModel()
+
+        await model.load()
+
+        #expect(model.phase == .failed(.offline))
+    }
+
+    @Test("A reload that works again removes the error of the one that failed")
+    func reloadClearsTheError() async {
+        let context = TicketContext()
+        await context.gateway.willReturnTicket(
+            .success(Samples.detail()),
+            .failure(.offline),
+            .success(Samples.detail())
+        )
+        let model = context.detailModel()
+        await model.load()
+
+        await model.load()
+
+        #expect(model.phase == .loaded(Samples.detail()))
+        #expect(model.actionError == .offline)
+
+        await model.load()
+
+        #expect(model.actionError == nil)
+    }
+
+    @Test("The new status is shown even if the reload fails, with no transition from the old one")
+    func statusKeptWhenReloadFails() async {
+        let context = TicketContext()
+        await context.gateway.willReturnTicket(.success(Samples.detail()), .failure(.offline))
+        let resolved = TicketSummary(
+            id: 7,
+            title: Samples.ticket().title,
+            status: Samples.resolved,
+            priority: Samples.high,
+            category: nil,
+            requester: Samples.requester,
+            assignee: nil,
+            isLate: false,
+            resolveDeadline: nil,
+            createdAt: Samples.now,
+            updatedAt: Samples.now
+        )
+        await context.gateway.willReturnStatusChange(.success(resolved))
+        let model = context.detailModel()
+        await model.load()
+
+        await model.changeStatus(to: Samples.resolved)
+
+        #expect(model.detail?.summary.status == Samples.resolved)
+        #expect(model.detail?.allowedStatuses.isEmpty == true)
+        #expect(model.actionError == .offline)
+    }
+
+    @Test("A sent message is in the thread even if the reload fails: it is not sent twice")
+    func messageKeptWhenReloadFails() async {
+        let context = TicketContext()
+        await context.gateway.willReturnTicket(.success(Samples.detail()), .failure(.offline))
+        await context.gateway.willReturnMessage(.success(Samples.message(id: 99, body: "Nouveau message")))
+        let model = context.detailModel()
+        await model.load()
+        model.draft = "Nouveau message"
+
+        await model.send()
+
+        #expect(model.detail?.messages.last?.id == 99)
+        #expect(model.detail?.messages.count == 3)
+        #expect(model.draft.isEmpty)
+    }
+
+    @Test("What is typed while the message is being sent is kept")
+    func draftTypedDuringSend() async {
+        let context = TicketContext()
+        await context.gateway.willReturnMessage(.success(Samples.message()))
+        let model = await loadedModel(context, Samples.detail())
+        model.draft = "Je regarde."
+        await context.gateway.gate.close()
+
+        let sending = Task { await model.send() }
+        await waitUntil { model.isSending }
+        model.draft = "Autre chose"
+        await context.gateway.gate.open()
+        await sending.value
+
+        #expect(model.draft == "Autre chose")
+    }
+
+    @Test("One action at a time: a status change blocks a second one and a message")
+    func oneActionAtATime() async {
+        let context = TicketContext()
+        await context.gateway.willReturnStatusChange(.success(Samples.ticket()))
+        await context.gateway.willReturnMessage(.success(Samples.message()))
+        let model = await loadedModel(context, Samples.detail())
+        model.draft = "Je regarde."
+        await context.gateway.gate.close()
+
+        let first = Task { await model.changeStatus(to: Samples.resolved) }
+        await waitUntil { model.isChangingStatus }
+        await model.changeStatus(to: Samples.waitingUser)
+        await model.send()
+        await context.gateway.gate.open()
+        await first.value
+
+        #expect(
+            await context.gateway.calls == [
+                .ticket(id: 7, token: context.token),
+                .changeStatus(ticketID: 7, status: "resolved", token: context.token),
+                .ticket(id: 7, token: context.token),
+            ]
+        )
+        #expect(model.draft == "Je regarde.")
+    }
 }

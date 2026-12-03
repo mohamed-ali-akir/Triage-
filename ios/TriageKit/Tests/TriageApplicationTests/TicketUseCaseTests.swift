@@ -186,3 +186,41 @@ struct PostMessageTests {
         }
     }
 }
+
+@Suite("Session keeper")
+struct SessionKeeperTests {
+    @Test("A store that cannot be read is reported, and no request is sent")
+    func unreadableStore() async {
+        let gateway = FakeTicketGateway()
+        let store = InMemoryCredentialStore(session: Samples.session(), failsOnLoad: true)
+        let list = ListMyTickets(gateway: gateway, keeper: SessionKeeper(store: store, now: { Samples.now }))
+
+        await #expect(throws: TriageError.storageUnavailable) {
+            try await list.execute(status: nil, page: 1)
+        }
+
+        #expect(await gateway.calls.isEmpty)
+        #expect(store.stored == Samples.session())
+    }
+
+    @Test("A late refusal of an old token does not forget the session opened since")
+    func newSessionKept() async throws {
+        let gateway = FakeTicketGateway()
+        let store = InMemoryCredentialStore(session: Samples.session(token: "1|old"))
+        let list = ListMyTickets(gateway: gateway, keeper: SessionKeeper(store: store, now: { Samples.now }))
+        await gateway.willReturnTickets(.failure(.sessionExpired))
+        await gateway.gate.close()
+
+        let request = Task { try await list.execute(status: nil, page: 1) }
+        while await gateway.calls.isEmpty {
+            await Task.yield()
+        }
+        try store.save(Samples.session(token: "2|new"))
+        await gateway.gate.open()
+
+        await #expect(throws: TriageError.sessionExpired) {
+            try await request.value
+        }
+        #expect(store.stored?.token == AccessToken("2|new"))
+    }
+}
