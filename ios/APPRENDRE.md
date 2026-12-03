@@ -36,3 +36,34 @@ du téléphone.
 
 1. Comment prouvez-vous que votre domaine ne dépend pas du réseau ou de l'interface ?
 2. Vous n'avez pas de Mac : comment savez-vous que votre application iOS compile et fonctionne ?
+
+## J2 — Domaine et cas d'utilisation
+
+### Choix
+
+- **Le serveur décide, l'application affiche.** `TicketStatus` n'est pas une énumération des
+  statuts : c'est un code et un libellé, tels que le serveur les envoie. L'application ne sait
+  pas quelle transition est permise ; elle propose ce que le serveur liste dans
+  `allowedStatuses`. Écarté : recopier la machine à états de Laravel en Swift, avec le risque que
+  les deux divergent.
+- **Un seul endroit oublie la session morte.** `SessionKeeper` donne le jeton aux cas
+  d'utilisation et efface la session dès qu'elle a expiré ou que le serveur répond 401. Aucun
+  écran ne peut l'oublier. Écarté : traiter le 401 dans chaque écran.
+- **Le jeton ne s'affiche jamais.** `AccessToken` et `Credentials` redéfinissent leur
+  description : un `print` ou un journal montre « ••• ». Le test `tokenIsRedacted` le vérifie.
+- **La déconnexion oublie d'abord, prévient ensuite.** `LogOut` efface la session de l'appareil
+  avant d'appeler le serveur : même sans réseau, le téléphone ne garde rien.
+
+### Exercice
+
+Ajoute à `MessageRules` une règle : un message ne peut pas contenir uniquement des chiffres
+(par exemple « 1234 »). Écris d'abord le test dans
+`ios/TriageKit/Tests/TriageDomainTests/DomainTests.swift` :
+`#expect(throws: TriageError.self) { try MessageRules.normalized("1234") }`, puis la règle
+(un nouveau cas `ValidationIssue.messageOnlyDigits`). Demande-toi ensuite pourquoi il faudrait
+aussi l'ajouter côté Laravel.
+
+### Questions d'oral
+
+1. Pourquoi l'application ne connaît-elle pas la machine à états des tickets ?
+2. Que se passe-t-il si le jeton expire pendant que le technicien consulte un ticket ?

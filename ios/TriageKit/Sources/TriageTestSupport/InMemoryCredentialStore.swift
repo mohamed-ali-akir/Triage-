@@ -1,0 +1,46 @@
+import Foundation
+import TriageApplication
+import TriageDomain
+
+/// A credential store kept in memory, for the tests. It can be told to fail when saving.
+public final class InMemoryCredentialStore: CredentialStore, @unchecked Sendable {
+    public struct SaveFailed: Error {}
+
+    private let lock = NSLock()
+    private var session: Session?
+    private var failsOnSave: Bool
+
+    public init(session: Session? = nil, failsOnSave: Bool = false) {
+        self.session = session
+        self.failsOnSave = failsOnSave
+    }
+
+    /// What is stored right now.
+    public var stored: Session? {
+        locked { session }
+    }
+
+    public func load() throws -> Session? {
+        locked { session }
+    }
+
+    public func save(_ session: Session) throws {
+        try locked {
+            if failsOnSave {
+                throw SaveFailed()
+            }
+
+            self.session = session
+        }
+    }
+
+    public func clear() throws {
+        locked { session = nil }
+    }
+
+    private func locked<Value>(_ body: () throws -> Value) rethrows -> Value {
+        lock.lock()
+        defer { lock.unlock() }
+        return try body()
+    }
+}
