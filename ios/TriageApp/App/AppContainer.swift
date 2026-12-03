@@ -36,7 +36,14 @@ final class AppContainer {
             preconditionFailure("TriageAPIBaseURL is missing from Info.plist: see ios/project.yml.")
         }
 
-        let container = AppContainer(baseURL: baseURL, store: KeychainCredentialStore())
+        let store = KeychainCredentialStore()
+        #if DEBUG
+            // The journey on the simulator (TriageAppUITests) starts from the login screen.
+            if ProcessInfo.processInfo.arguments.contains("-reset-session") {
+                try? store.clear()
+            }
+        #endif
+        let container = AppContainer(baseURL: baseURL, store: store)
         container.session.restore()
         return container
     }

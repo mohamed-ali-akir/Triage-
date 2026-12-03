@@ -46,18 +46,18 @@ jobs:
       # On failure the diff shows the expected formatting, ready to apply.
       - name: Style (swift-format)
         run: |
-          paths="Sources Tests ../TriageApp ../TriageAppTests"
+          paths="Sources Tests ../TriageApp ../TriageAppTests ../TriageAppUITests"
           if ! swift format lint --strict --recursive $paths; then
             # Format a copy and print the difference: the fix can be applied without a Mac.
             copy="$(mktemp -d)"
             cp ../.swift-format "$copy/"
             mkdir -p "$copy/TriageKit"
             cp -r Sources Tests "$copy/TriageKit/"
-            cp -r ../TriageApp ../TriageAppTests "$copy/"
+            cp -r ../TriageApp ../TriageAppTests ../TriageAppUITests "$copy/"
             swift format format --in-place --recursive \
-              "$copy/TriageKit/Sources" "$copy/TriageKit/Tests" "$copy/TriageApp" "$copy/TriageAppTests"
+              "$copy/TriageKit/Sources" "$copy/TriageKit/Tests" "$copy/TriageApp" "$copy/TriageAppTests" "$copy/TriageAppUITests"
             for path in Sources Tests; do diff -ru "$path" "$copy/TriageKit/$path" || true; done
-            for path in TriageApp TriageAppTests; do diff -ru "../$path" "$copy/$path" || true; done
+            for path in TriageApp TriageAppTests TriageAppUITests; do diff -ru "../$path" "$copy/$path" || true; done
             exit 1
           fi
 
@@ -136,3 +136,82 @@ jobs:
           name: captures-ios
           path: ios/build/captures/
           if-no-files-found: warn
+
+  # The journey of the technician on the simulator, against a real Triage server started here with
+  # the demonstration data: log in, open the VPN ticket, resolve it, see « Clos » offered.
+  ios-e2e:
+    name: iOS — parcours sur simulateur (macOS)
+    runs-on: macos-15
+    needs: ios-core
+    timeout-minutes: 50
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - run: composer install --no-interaction --prefer-dist --no-progress --no-dev
+
+      - name: Serveur Triage avec les données de démonstration
+        run: |
+          cp .env.example .env
+          sed -i '' 's/^DB_CONNECTION=mysql/DB_CONNECTION=sqlite/; /^DB_HOST=/d; /^DB_PORT=/d; /^DB_DATABASE=/d; /^DB_USERNAME=/d; /^DB_PASSWORD=/d' .env
+          touch database/database.sqlite
+          php artisan key:generate
+          php artisan migrate --seed --force
+          nohup php artisan serve --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
+          sleep 3
+          curl --fail --silent --output /dev/null http://127.0.0.1:8000/up
+
+      - name: Générer le projet Xcode
+        working-directory: ios
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Choisir un simulateur
+        id: simulator
+        working-directory: ios
+        run: |
+          udid="$(scripts/simulator.sh)"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      - name: Parcours du technicien
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Triage.xcodeproj \
+            -scheme TriageE2E \
+            -destination "id=${{ steps.simulator.outputs.udid }}" \
+            -derivedDataPath build/DerivedData \
+            -resultBundlePath build/E2E.xcresult \
+            -quiet
+
+      # One screenshot per step, kept after a failure too: the last one shows where it stopped.
+      - name: Extraire les captures
+        if: always()
+        working-directory: ios
+        continue-on-error: true
+        run: |
+          test -d build/E2E.xcresult || exit 0
+          mkdir -p build/captures-e2e
+          xcrun xcresulttool export attachments --path build/E2E.xcresult --output-path build/captures-e2e
+          ls -l build/captures-e2e
+
+      - name: Publier les captures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: captures-ios-parcours
+          path: ios/build/captures-e2e/
+          if-no-files-found: warn
+
+      - name: Journal du serveur en cas d'échec
+        if: failure()
+        run: tail -n 60 serve.log || true

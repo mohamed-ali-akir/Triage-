@@ -43,6 +43,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: fr.triage.TriageApp
+        # The script below edits the built Info.plist, outside the sandbox of build scripts.
+        ENABLE_USER_SCRIPT_SANDBOXING: false
         # iPhone only. Set on the target: XcodeGen presets would override a project-level value.
         TARGETED_DEVICE_FAMILY: "1"
         # No Apple developer account: builds are signed locally, for the simulator only.
@@ -54,6 +56,19 @@ targets:
         # The iOS simulator reaches the server of the computer it runs on at 127.0.0.1.
         Debug:
           TRIAGE_API_BASE_URL: http://127.0.0.1:8000/api/v1/
+    postBuildScripts:
+      # HTTP is allowed to local addresses only (127.0.0.1, *.local), and in Debug only: the Release
+      # Info.plist has no App Transport Security exception (checked by the CI). The script edits the
+      # built Info.plist, before it is signed.
+      - name: Serveur local autorisé en Debug
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "$CONFIGURATION" = "Debug" ]; then
+            plist="$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+            /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "$plist" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" \
+              -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$plist"
+          fi
 
   TriageAppTests:
     type: bundle.unit-test
@@ -69,6 +84,19 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: fr.triage.TriageAppTests
         GENERATE_INFOPLIST_FILE: true
 
+  # The journey of the technician against a real local server: see the ios-e2e job.
+  TriageAppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: TriageAppUITests
+    dependencies:
+      - target: TriageApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.triage.TriageAppUITests
+        GENERATE_INFOPLIST_FILE: true
+
 schemes:
   TriageApp:
     build:
@@ -79,3 +107,14 @@ schemes:
       config: Debug
       targets:
         - TriageAppTests
+
+  # Separate from TriageApp: it needs the Laravel server that only the ios-e2e job starts.
+  TriageE2E:
+    build:
+      targets:
+        TriageApp: all
+        TriageAppUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - TriageAppUITests

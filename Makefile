@@ -3,7 +3,7 @@
 # checked by the CI on macOS: see ios/README.md.
 
 SWIFT_PACKAGE := ios/TriageKit
-SWIFT_FORMAT_PATHS := Sources Tests ../TriageApp ../TriageAppTests
+SWIFT_FORMAT_PATHS := Sources Tests ../TriageApp ../TriageAppTests ../TriageAppUITests
 
 .PHONY: check check-php check-ios
 
