@@ -60,7 +60,7 @@ sélecteur d'applications, français, mode sombre, tailles de texte dynamiques, 
 |---|---|---|
 | 1 | `make check` passe (Laravel ; sans Swift sur la machine, il ne vérifie pas le cœur iOS, que seul le critère 2 prouve) | Sortie de la commande |
 | 2 | CI verte sur la tête de `ios-app` : jobs Laravel et Android existants, plus `ios-core`, `ios-app` et `ios-e2e` | Résultats des check-runs |
-| 3 | La règle de dépendance est imposée par le compilateur | Option `--explicit-target-dependency-import-check error` dans le job, et un import interdit qui fait échouer la CI (démontré une fois) |
+| 3 | La règle de dépendance est imposée à la compilation et par `ios/scripts/check-architecture.swift` | Un import à rebours et un import transitif non déclaré font chacun échouer la CI (démontré une fois) |
 | 4 | Chaque cas d'utilisation et chaque ViewModel est testé, succès et erreurs (401, 403, 422, 429, hors ligne) | Liste des tests dans le job `ios-core` |
 | 5 | Le contrat d'API est partagé : le test Pest compare chaque réponse à `contracts/api-v1/`, et les tests Swift décodent tous ces fichiers | Tests verts ; un champ modifié dans une Resource fait échouer le test (démontré) |
 | 6 | Parcours de bout en bout sur simulateur contre un vrai serveur : connexion, ticket, « Résolu » | Job `ios-e2e` vert, captures publiées en artefact |

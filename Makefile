@@ -21,6 +21,7 @@ check-ios:
 	@if command -v swift >/dev/null 2>&1; then \
 		cd $(SWIFT_PACKAGE) \
 		&& swift build --build-tests --explicit-target-dependency-import-check error \
+		&& swift ../scripts/check-architecture.swift \
 		&& swift test --skip-build \
 		&& swift format lint --strict --recursive $(SWIFT_FORMAT_PATHS); \
 	else \

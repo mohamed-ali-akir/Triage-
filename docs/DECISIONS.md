@@ -642,9 +642,10 @@ Le plan et l'avancement sont dans `ios/SPEC.md`, l'architecture dans `docs/ios/A
 ### D92 — Un package Swift par couche, séparé de l'application
 
 Le cœur de l'application iOS (domaine, cas d'utilisation, client de l'API, logique des écrans)
-est un package Swift, une cible par couche. Une cible ne voit que les cibles qu'elle déclare, et
-l'option `--explicit-target-dependency-import-check error` refuse tout import non déclaré : la
-règle de l'architecture hexagonale est vérifiée par le compilateur. Ce cœur se teste sous Linux.
+est un package Swift, une cible par couche. Un import à rebours (le domaine qui importerait le
+réseau) ne compile pas ; un import transitif non déclaré, que le compilateur laisse passer, est
+refusé par `ios/scripts/check-architecture.swift` dans la CI. Les deux cas ont été démontrés.
+Ce cœur se teste sous Linux.
 
 ### D93 — Le projet Xcode est généré
 

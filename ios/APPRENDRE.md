@@ -12,10 +12,10 @@ existe pour Windows et pour Linux (swift.org). Dans `ios/TriageKit`, lance `swif
 ### Choix
 
 - **Un package Swift pour le cœur, séparé de l'application.** Chaque couche est une cible du
-  package, et une cible ne voit que les cibles qu'elle déclare : la règle de dépendance de
-  l'architecture hexagonale est vérifiée par le compilateur, avec l'option
-  `--explicit-target-dependency-import-check error`. Écarté : un seul module avec des dossiers,
-  où rien n'empêche le domaine d'importer le réseau.
+  package. Un import à rebours ne compile pas, et le script `ios/scripts/check-architecture.swift`
+  refuse un import transitif non déclaré, que le compilateur laissait passer (vérifié : l'option
+  `--explicit-target-dependency-import-check` ne l'attrape pas avec Swift 6.4). Écarté : un seul
+  module avec des dossiers, où rien n'empêche le domaine d'importer le réseau.
 - **XcodeGen plutôt qu'un `.xcodeproj` commité.** Le projet Xcode est un gros fichier illisible,
   qui change à chaque clic dans Xcode. `project.yml` fait 80 lignes, se relit dans une pull
   request, et la CI régénère le projet. Écarté : Tuist, plus puissant mais plus lourd pour une

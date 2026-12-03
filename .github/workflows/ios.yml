@@ -35,6 +35,11 @@ jobs:
       - name: Compilation (règle de dépendance imposée)
         run: swift build --build-tests --explicit-target-dependency-import-check error
 
+      # The option above only refuses an import of a module the build has not produced yet; this
+      # script also refuses a module reached through another dependency but not declared.
+      - name: Architecture (chaque import est une dépendance déclarée)
+        run: swift ../scripts/check-architecture.swift
+
       - name: Tests
         run: swift test --skip-build
 
