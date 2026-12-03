@@ -166,5 +166,6 @@ test('a search text longer than a title is cut instead of being sent whole to th
 test('the columns the queue and the nightly tasks filter on are indexed', function () {
     expect(Schema::hasIndex('tickets', ['priority']))->toBeTrue()
         ->and(Schema::hasIndex('tickets', ['status', 'resolved_at']))->toBeTrue()
-        ->and(Schema::hasIndex('tickets', ['status', 'closed_at']))->toBeTrue();
+        ->and(Schema::hasIndex('tickets', ['status', 'closed_at']))->toBeTrue()
+        ->and(Schema::hasIndex('tickets', ['created_at']))->toBeTrue();
 });

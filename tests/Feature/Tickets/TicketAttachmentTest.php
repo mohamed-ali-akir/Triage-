@@ -166,6 +166,23 @@ test('a file the disk refuses leaves no record and no other file behind', functi
         ->and(Storage::disk('local')->allFiles("tickets/{$ticket->id}"))->toBe([]);
 });
 
+test('a ticket whose files cannot be stored is not created at all', function () {
+    // The disk refuses the files once the ticket row is written: the whole creation is rolled back.
+    $this->app->instance(StoreTicketAttachments::class, new class extends StoreTicketAttachments
+    {
+        public function handle(Ticket $ticket, User $uploader, array $files): void
+        {
+            throw new RuntimeException('disk full');
+        }
+    });
+
+    $this->actingAs($this->requester)
+        ->post('/tickets', ticketPayload([UploadedFile::fake()->image('capture.png')]))
+        ->assertServerError();
+
+    expect(Ticket::count())->toBe(0);
+});
+
 test('the requester and the technician add files to an open ticket', function () {
     $ticket = openTicket();
 

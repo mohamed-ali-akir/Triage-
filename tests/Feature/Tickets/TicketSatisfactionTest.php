@@ -200,3 +200,22 @@ test('the delay before the automatic closing is configurable', function () {
 
     expect($ticket->refresh()->status)->toBe(TicketStatus::Closed);
 });
+
+test('the automatic closing reads the requesters with each block, not once per ticket', function () {
+    Notification::fake();
+
+    foreach (range(1, 3) as $i) {
+        Ticket::factory()->for(User::factory()->create(), 'requester')
+            ->assignedTo($this->technician, TicketStatus::Resolved)
+            ->create(['resolved_at' => now()->subDays(30)]);
+    }
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $this->artisan('triage:close-resolved')->expectsOutputToContain('3 ticket(s) clos automatiquement');
+    DB::disableQueryLog();
+
+    $userQueries = collect(DB::getQueryLog())->filter(fn (array $query) => preg_match('/^select .* from .users./', $query['query']) === 1);
+
+    expect($userQueries)->toHaveCount(1);
+});

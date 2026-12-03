@@ -26,7 +26,8 @@ class CloseResolvedTickets extends Command
         $closed = 0;
 
         // Read by blocks, so that a long backlog never sits in memory at once.
-        foreach ($tickets->lazyById(200) as $ticket) {
+        // The requester is told about the closing: read with the block, not once per ticket.
+        foreach ($tickets->with('requester')->lazyById(200) as $ticket) {
             try {
                 // No actor: the history shows that the system closed the ticket.
                 $workflow->transition($ticket, TicketStatus::Closed);
