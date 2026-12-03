@@ -178,10 +178,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # The simulator and Xcode keep the runner busy during the journey: without OPcache, the PHP
+      # server compiles Laravel again for every request, and a login took more than 30 s.
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
           coverage: none
+          ini-values: opcache.enable_cli=1, max_execution_time=120
 
       - run: composer install --no-interaction --prefer-dist --no-progress --no-dev
 
@@ -201,6 +204,12 @@ jobs:
             -H "Accept: application/json" -H "Content-Type: application/json" \
             -d '{"email":"tech1@triage.test","password":"password","device_name":"CI"}' \
             http://127.0.0.1:8000/api/v1/login
+          # The same request every 15 s during the journey: its times show how the server keeps up.
+          nohup sh -c 'while true; do
+            curl --silent --output /dev/null --write-out "%{http_code} %{time_total}\n" \
+              -H "Accept: application/json" http://127.0.0.1:8000/up >> probe.log 2>&1
+            sleep 15
+          done' > /dev/null 2>&1 &
 
       - name: Générer le projet Xcode
         working-directory: ios
@@ -259,6 +268,12 @@ jobs:
           path: ios/build/captures-e2e/
           if-no-files-found: warn
 
-      - name: Journal du serveur en cas d'échec
-        if: failure()
-        run: tail -n 60 serve.log || true
+      - name: Journaux du serveur
+        if: always()
+        run: |
+          echo "== Temps de réponse de /up pendant le parcours (code, secondes)"
+          cat probe.log || true
+          echo "== Serveur"
+          tail -n 60 serve.log || true
+          echo "== Erreurs de Laravel"
+          tail -n 40 storage/logs/laravel*.log 2>/dev/null || true
