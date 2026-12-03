@@ -38,6 +38,7 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
+        NSFaceIDUsageDescription: Face ID déverrouille Triage quand vous revenez dans l'application.
         # Address of the REST API, with a trailing slash; set per build configuration below.
         TriageAPIBaseURL: $(TRIAGE_API_BASE_URL)
     settings:

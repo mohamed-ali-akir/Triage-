@@ -81,8 +81,10 @@ jobs:
           xcodebuild -version
           swift --version
 
-      - name: Chaînes de l'interface dans le catalogue
-        run: python3 scripts/check-strings.py
+      - name: Chaînes de l'interface dans le catalogue, journaux privés
+        run: |
+          python3 scripts/check-strings.py
+          python3 scripts/check-logs.py
 
       - name: Générer le projet Xcode
         run: |
@@ -117,6 +119,32 @@ jobs:
             | jq -r '.. | objects | select(.nodeType? == "Test Case") | "\(.result)  \(.nodeIdentifier // .name)"'
           xcrun xcresulttool get test-results summary --path build/Tests.xcresult \
             | jq -r '"Réussis : \(.passedTests), échoués : \(.failedTests), ignorés : \(.skippedTests)"'
+
+      # The exception for the local server exists in Debug only: the Release build must reach the
+      # API over HTTPS, with no App Transport Security exception, and carry its privacy manifest.
+      - name: Version Release, HTTPS seulement
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Triage.xcodeproj \
+            -scheme TriageApp \
+            -configuration Release \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/Release \
+            -quiet
+          app=build/Release/Build/Products/Release-iphonesimulator/TriageApp.app
+          if plutil -extract NSAppTransportSecurity xml1 -o - "$app/Info.plist" >/dev/null 2>&1; then
+            echo "The Release Info.plist has an App Transport Security exception." >&2
+            exit 1
+          fi
+          url="$(plutil -extract TriageAPIBaseURL raw -o - "$app/Info.plist")"
+          case "$url" in
+            https://*) ;;
+            *) echo "The Release API address is not HTTPS: $url" >&2; exit 1 ;;
+          esac
+          test -f "$app/PrivacyInfo.xcprivacy"
+          plutil -lint "$app/PrivacyInfo.xcprivacy"
+          echo "Release : $url, aucune exception ATS, manifeste de confidentialité présent."
 
       - name: Lancer l'application et faire une capture
         run: |

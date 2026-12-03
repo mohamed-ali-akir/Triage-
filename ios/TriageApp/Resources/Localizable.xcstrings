@@ -40,6 +40,9 @@
     "Code de double authentification": {
       "extractionState": "manual"
     },
+    "Compte": {
+      "extractionState": "manual"
+    },
     "Créé le": {
       "extractionState": "manual"
     },
@@ -50,6 +53,12 @@
       "extractionState": "manual"
     },
     "Déconnexion": {
+      "extractionState": "manual"
+    },
+    "Déverrouiller": {
+      "extractionState": "manual"
+    },
+    "Déverrouillez Triage pour voir vos tickets.": {
       "extractionState": "manual"
     },
     "En attente utilisateur": {
@@ -133,7 +142,13 @@
     "Triage": {
       "extractionState": "manual"
     },
+    "Triage est verrouillé.": {
+      "extractionState": "manual"
+    },
     "Trop de tentatives. Patientez une minute avant de réessayer.": {
+      "extractionState": "manual"
+    },
+    "Verrouiller avec Face ID": {
       "extractionState": "manual"
     },
     "Votre message": {

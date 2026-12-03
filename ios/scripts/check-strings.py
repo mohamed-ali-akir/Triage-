@@ -23,7 +23,9 @@ VIEWS = (
     "Text|Label|Button|TextField|SecureField|Toggle|Section|LabeledContent|ProgressView"
     "|ContentUnavailableView|Picker|Menu|navigationTitle"
 )
-LOCALISED = re.compile(r'\b(?:' + VIEWS + r')\(\s*"((?:[^"\\]|\\.)*)"')
+LOCALISED = re.compile(
+    r'\b(?:(?:' + VIEWS + r')\(|String\(localized:)\s*"((?:[^"\\]|\\.)*)"'
+)
 INTERPOLATION = re.compile(r'\\\((?:[^()]|\([^()]*\))*\)')
 
 

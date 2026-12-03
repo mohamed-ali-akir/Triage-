@@ -27,10 +27,7 @@ struct TicketListScreen: View {
                         filterMenu
                     }
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Déconnexion", role: .destructive) {
-                            Task { await container.session.logOut() }
-                        }
-                        .accessibilityIdentifier("tickets.logout")
+                        accountMenu
                     }
                 }
                 .refreshable { await model.refresh() }
@@ -81,6 +78,19 @@ struct TicketListScreen: View {
             }
         }
         .accessibilityIdentifier("tickets.list")
+    }
+
+    private var accountMenu: some View {
+        Menu {
+            Toggle("Verrouiller avec Face ID", isOn: Bindable(container.lock).isEnabled)
+            Button("Déconnexion", role: .destructive) {
+                Task { await container.session.logOut() }
+            }
+            .accessibilityIdentifier("tickets.logout")
+        } label: {
+            Label("Compte", systemImage: "person.crop.circle")
+        }
+        .accessibilityIdentifier("tickets.account")
     }
 
     private var filterMenu: some View {

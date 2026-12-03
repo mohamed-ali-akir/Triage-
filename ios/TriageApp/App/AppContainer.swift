@@ -9,17 +9,24 @@ import UIKit
 @MainActor
 final class AppContainer {
     let session: SessionModel
+    let lock: AppLock
 
     private let api: TriageAPIClient
     private let store: any CredentialStore
     private let keeper: SessionKeeper
 
-    init(baseURL: URL, http: any HTTPClient = URLSessionHTTPClient(), store: any CredentialStore) {
+    init(
+        baseURL: URL,
+        http: any HTTPClient = URLSessionHTTPClient(),
+        store: any CredentialStore,
+        lock: AppLock = AppLock()
+    ) {
         let api = TriageAPIClient(baseURL: baseURL, http: http)
         let keeper = SessionKeeper(store: store)
         self.api = api
         self.store = store
         self.keeper = keeper
+        self.lock = lock
         self.session = SessionModel(
             restoreSession: RestoreSession(keeper: keeper),
             logOut: LogOut(gateway: api, store: store)

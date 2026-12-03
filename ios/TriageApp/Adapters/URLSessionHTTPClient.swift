@@ -1,5 +1,11 @@
 import Foundation
+import OSLog
 import TriageHTTP
+
+/// Requests are logged for debugging without their content: the address names a ticket, so it is
+/// private (hidden from the logs of a device unless it is attached to Xcode). Headers and bodies
+/// are never logged.
+private let log = Logger(subsystem: "fr.triage.TriageApp", category: "api")
 
 /// Sends the requests of the API client with `URLSession`.
 ///
@@ -54,6 +60,10 @@ struct URLSessionHTTPClient: HTTPClient {
                 headers[name] = value
             }
         }
+
+        let method = request.method.rawValue
+        let path = request.url.path()
+        log.debug("\(method, privacy: .public) \(path, privacy: .private) \(response.statusCode, privacy: .public)")
 
         return HTTPResponse(status: response.statusCode, headers: headers, body: data)
     }
