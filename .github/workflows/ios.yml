@@ -178,8 +178,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # The simulator and Xcode keep the runner busy during the journey: without OPcache, the PHP
-      # server compiles Laravel again for every request, and a login took more than 30 s.
+      # The simulator and Xcode keep the runner busy during the journey: even /up then takes 2 to
+      # 20 s. OPcache spares compiling Laravel on every request.
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
@@ -192,10 +192,14 @@ jobs:
         run: |
           cp .env.example .env
           sed -i '' 's/^DB_CONNECTION=mysql/DB_CONNECTION=sqlite/; /^DB_HOST=/d; /^DB_PORT=/d; /^DB_DATABASE=/d; /^DB_USERNAME=/d; /^DB_PASSWORD=/d' .env
+          # Test server only: a cost-12 hash took the login past the app's 20 s timeout on the
+          # loaded runner. phpunit.xml uses the same cost.
+          sed -i '' 's/^BCRYPT_ROUNDS=.*/BCRYPT_ROUNDS=4/' .env
+          grep -q '^BCRYPT_ROUNDS=4$' .env
           touch database/database.sqlite
           php artisan key:generate
           php artisan migrate --seed --force
-          nohup php artisan serve --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
+          PHP_CLI_SERVER_WORKERS=4 nohup php artisan serve --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
           sleep 3
           curl --fail --silent --output /dev/null http://127.0.0.1:8000/up
           # A login from the runner itself, timed: the journey fails if the server is slow to answer.
