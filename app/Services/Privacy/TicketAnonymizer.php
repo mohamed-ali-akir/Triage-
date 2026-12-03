@@ -57,7 +57,8 @@ class TicketAnonymizer
             $erased = 0;
 
             // Read by blocks: someone who wrote hundreds of tickets must not fill the memory.
-            foreach ($user->requestedTickets()->whereNull('anonymized_at')->lazyById(200) as $ticket) {
+            // The attachments of the block are read with it, not once per ticket.
+            foreach ($user->requestedTickets()->whereNull('anonymized_at')->with('attachments')->lazyById(200) as $ticket) {
                 $this->anonymizeTicket($ticket);
                 $erased++;
             }

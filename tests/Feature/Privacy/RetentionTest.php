@@ -8,7 +8,9 @@ use App\Models\TicketMessage;
 use App\Models\User;
 use App\Notifications\TicketStatusChangedNotification;
 use App\Services\Privacy\TicketAnonymizer;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     config(['tickets.retention_months' => 24]);
@@ -205,3 +207,29 @@ test('an unknown address is reported', function () {
         ->expectsOutputToContain('Aucun compte')
         ->assertFailed();
 });
+
+test('the purge and the right to erasure read the attachments with each block, not once per ticket', function (string $how) {
+    Storage::fake('local');
+    $user = User::factory()->create(['email' => 'karim@exemple.fr']);
+
+    foreach (range(1, 3) as $i) {
+        $ticket = closedTicket(attributes: ['requester_id' => $user->id]);
+        Storage::disk('local')->put("tickets/{$ticket->id}/capture.png", 'image');
+        $ticket->attachments()->create([
+            'user_id' => $user->id, 'original_name' => 'capture.png', 'path' => "tickets/{$ticket->id}/capture.png",
+            'mime_type' => 'image/png', 'size' => 5,
+        ]);
+    }
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $how === 'purge'
+        ? $this->artisan('triage:purge-old-tickets')->expectsOutputToContain('3 ticket(s) anonymisé(s)')->run()
+        : $this->artisan('triage:anonymize-user', ['email' => 'karim@exemple.fr', '--force' => true])->expectsOutputToContain('3 ticket(s) vidé(s)')->run();
+    DB::disableQueryLog();
+
+    $attachmentQueries = collect(DB::getQueryLog())->filter(fn (array $query) => preg_match('/^select .* from .ticket_attachments./', $query['query']) === 1);
+
+    expect($attachmentQueries)->toHaveCount(1)
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+})->with(['purge', 'right to erasure']);
