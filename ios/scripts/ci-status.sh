@@ -2,7 +2,7 @@
 # Shows the result of every CI job for the current commit, read from the GitHub API.
 #   ios/scripts/ci-status.sh          one look
 #   ios/scripts/ci-status.sh --wait   wait until every job has finished
-# Exits with 1 if a job failed, 3 if jobs are still running (without --wait).
+# Exits with 1 if a job failed, 3 if jobs are still running (without --wait), 4 if the API is unreachable.
 set -euo pipefail
 
 sha="$(git rev-parse HEAD)"
@@ -16,7 +16,12 @@ summary() {
 }
 
 while true; do
-    result="$(summary)"
+    # A passing error of the GitHub API is not a failure of the CI: look again.
+    if ! result="$(summary)"; then
+        [ "${1:-}" = "--wait" ] || { echo "GitHub API unreachable." >&2; exit 4; }
+        sleep 30
+        continue
+    fi
 
     if [ -z "$result" ]; then
         state="pending"

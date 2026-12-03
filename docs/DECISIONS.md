@@ -634,3 +634,29 @@ Le tableau de bord garde cinq minutes les trois chiffres qui parcourent tous les
 (délais moyens, retards). Les autres sont une requête groupée chacun et restent en direct. Le
 cache ne contient que des nombres : `config/cache.php` interdit de reconstruire des objets PHP
 depuis le cache, pour qu'une fuite de la clé de l'application ne permette pas d'en injecter.
+
+## Application iOS
+
+Le plan et l'avancement sont dans `ios/SPEC.md`, l'architecture dans `docs/ios/ARCHITECTURE.md`.
+
+### D92 — Un package Swift par couche, séparé de l'application
+
+Le cœur de l'application iOS (domaine, cas d'utilisation, client de l'API, logique des écrans)
+est un package Swift, une cible par couche. Une cible ne voit que les cibles qu'elle déclare, et
+l'option `--explicit-target-dependency-import-check error` refuse tout import non déclaré : la
+règle de l'architecture hexagonale est vérifiée par le compilateur. Ce cœur se teste sous Linux.
+
+### D93 — Le projet Xcode est généré
+
+Le fichier `.xcodeproj` est illisible et change à chaque clic dans Xcode. `ios/project.yml`
+(XcodeGen) le décrit en 80 lignes lisibles en revue ; la CI le régénère à chaque exécution, et ni
+le projet ni l'`Info.plist` ne sont commités. Sans Mac, c'est la seule façon raisonnable de
+maintenir un projet Xcode.
+
+### D94 — Sans Mac, la CI fait foi
+
+L'installation de Swift dans l'environnement de développement a été refusée par son garde-fou de
+sécurité. Le cœur est donc vérifié par un job Linux (image officielle `swift`), l'application et
+le simulateur par un job macOS. Pour le Swift, on pousse puis on lit la CI
+(`ios/scripts/ci-status.sh --wait`) : aucun « ça marche » sans le résultat d'un job.
+
