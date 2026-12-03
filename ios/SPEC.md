@@ -194,7 +194,10 @@ sélecteur d'applications, français, mode sombre, tailles de texte dynamiques, 
   `AppLockTests` (5), `PrivacyTests`, `DebugTransportSecurityTests` ; vérification de Release
   « https://support.example.com/api/v1/, aucune exception ATS, manifeste de confidentialité
   présent » ; `check-logs.py` ; D97 à D103, `docs/SECURITE.md`, `ios/README.md`, `README.md`,
-  `ios/APPRENDRE.md`. CI complète verte sur 6f85e62 (11 jobs).
+  `ios/APPRENDRE.md`. CI complète verte sur 6f85e62 (11 jobs). Relecture finale de J6 à J8 par
+  un agent neuf : verrou caché à VoiceOver, aucun blocage possible sans code, Face ID demandé au
+  retour, choix du cache testé (`CoverTests`), captures exigées par la CI, contrôles des
+  journaux et des chaînes élargis (commit 2bf1c6d).
 
 ## Décisions prises (et pourquoi)
 

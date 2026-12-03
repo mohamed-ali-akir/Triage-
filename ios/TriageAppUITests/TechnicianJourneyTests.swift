@@ -34,6 +34,18 @@ final class TechnicianJourneyTests: XCTestCase {
             return
         }
         capture(app, "2-mes-tickets")
+        dismissSavePasswordOffer()
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: ticket)
+        guard XCTWaiter.wait(for: [hittable], timeout: 20) == .completed else {
+            capture(app, "2-ticket-couvert")
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            let hierarchy = XCTAttachment(string: springboard.debugDescription)
+            hierarchy.name = "2-ecran-du-systeme"
+            hierarchy.lifetime = .keepAlways
+            add(hierarchy)
+            XCTFail("The VPN ticket is shown but covered: it cannot be tapped")
+            return
+        }
         ticket.tap()
 
         // The ticket, then the status "Résolu" among those the server allows
@@ -55,6 +67,19 @@ final class TechnicianJourneyTests: XCTestCase {
         menu.tap()
         XCTAssertTrue(app.buttons["status.closed"].waitForExistence(timeout: 5), "« Clos » is not offered")
         capture(app, "4-resolu-clos-propose")
+    }
+
+    /// The login fields declare a user name and a password: iOS may then offer to save the
+    /// password, in a sheet of the system that covers the application.
+    @MainActor
+    private func dismissSavePasswordOffer() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let notNow = springboard.buttons
+            .matching(NSPredicate(format: "label IN %@", ["Not Now", "Pas maintenant"]))
+            .firstMatch
+        if notNow.waitForExistence(timeout: 5) {
+            notNow.tap()
+        }
     }
 
     @MainActor
