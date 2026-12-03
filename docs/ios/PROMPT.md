@@ -3,6 +3,9 @@
 Prompt à donner à l'assistant de code pour démarrer le projet. Il suppose que
 `docs/ios/ARCHITECTURE.md` est validé et présent dans le dépôt.
 
+> Ce prompt a servi de point de départ. Le projet a été lancé en mode « one-shot » : le plan
+> d'exécution qui fait foi est `ios/SPEC.md`, avec les écarts justifiés.
+
 ---
 
 ## Contexte

@@ -1,0 +1,38 @@
+# Apprendre avec l'application iOS
+
+Pour chaque jalon : les choix importants et ce qu'on a écarté, un exercice à coder toi-même
+avec le test qui le valide, et deux questions qu'on pourrait te poser à l'oral.
+
+Sans Mac, tu peux quand même compiler et tester le cœur (`ios/TriageKit`) : la chaîne Swift
+existe pour Windows et pour Linux (swift.org). Dans `ios/TriageKit`, lance `swift test`. Les
+écrans et le parcours sur simulateur, eux, ne tournent que sur la CI macOS.
+
+## J1 — Socle et outillage
+
+### Choix
+
+- **Un package Swift pour le cœur, séparé de l'application.** Chaque couche est une cible du
+  package, et une cible ne voit que les cibles qu'elle déclare : la règle de dépendance de
+  l'architecture hexagonale est vérifiée par le compilateur, avec l'option
+  `--explicit-target-dependency-import-check error`. Écarté : un seul module avec des dossiers,
+  où rien n'empêche le domaine d'importer le réseau.
+- **XcodeGen plutôt qu'un `.xcodeproj` commité.** Le projet Xcode est un gros fichier illisible,
+  qui change à chaque clic dans Xcode. `project.yml` fait 80 lignes, se relit dans une pull
+  request, et la CI régénère le projet. Écarté : Tuist, plus puissant mais plus lourd pour une
+  seule application.
+- **Deux jobs de CI.** Le cœur est testé sous Linux, dans l'image officielle `swift` : rapide et
+  sans Mac. Seul ce qui demande Xcode (application, simulateur) tourne sur macOS.
+
+### Exercice
+
+Dans `ios/TriageKit/Tests/TriageDomainTests/ToolchainTests.swift`, ajoute un test qui vérifie
+qu'une date de l'API sans fuseau (`2026-11-23T12:19:50`) est **refusée** par
+`Date(_:strategy: .iso8601)`. Le test passe quand l'appel lève une erreur :
+`#expect(throws: (any Error).self) { try Date("2026-11-23T12:19:50", strategy: .iso8601) }`.
+Pourquoi c'est important : une date sans fuseau serait interprétée différemment selon le pays
+du téléphone.
+
+### Questions d'oral
+
+1. Comment prouvez-vous que votre domaine ne dépend pas du réseau ou de l'interface ?
+2. Vous n'avez pas de Mac : comment savez-vous que votre application iOS compile et fonctionne ?

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Shows the result of every CI job for the current commit, read from the GitHub API.
+#   ios/scripts/ci-status.sh          one look
+#   ios/scripts/ci-status.sh --wait   wait until every job has finished
+# Exits with 1 if a job failed, 3 if jobs are still running (without --wait).
+set -euo pipefail
+
+sha="$(git rev-parse HEAD)"
+repository="$(git remote get-url origin | sed -E 's#\.git$##' | awk -F/ '{print $(NF-1)"/"$NF}')"
+
+summary() {
+    gh api "repos/${repository}/commits/${sha}/check-runs?per_page=100" --jq '
+        [.check_runs[] | select(.name != "Dependabot")]
+        | group_by(.name) | map(max_by(.id))
+        | .[] | "\(.status)\t\(.conclusion // "-")\t\(.name)\t\(.id)"'
+}
+
+while true; do
+    result="$(summary)"
+
+    if [ -z "$result" ]; then
+        state="pending"
+    elif echo "$result" | grep -qv '^completed'; then
+        state="running"
+    elif echo "$result" | awk -F'\t' '$2 != "success" && $2 != "skipped" && $2 != "neutral"' | grep -q .; then
+        state="failed"
+    else
+        state="success"
+    fi
+
+    if [ "${1:-}" != "--wait" ] || { [ "$state" != "pending" ] && [ "$state" != "running" ]; }; then
+        break
+    fi
+
+    sleep 30
+done
+
+echo "Commit ${sha:0:7} on ${repository}: ${state}"
+if [ -n "$result" ]; then
+    echo "$result" | awk -F'\t' '{printf "  %-10s %-10s %s (job %s)\n", $1, $2, $3, $4}'
+fi
+
+case "$state" in
+    success) exit 0 ;;
+    failed) exit 1 ;;
+    *) exit 3 ;;
+esac

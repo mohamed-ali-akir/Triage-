@@ -1,6 +1,7 @@
 # Application iOS : architecture et plan
 
-> Statut : **proposition à valider**. Rien n'est codé.
+> Statut : **validé** le 3 décembre 2026. Le plan d'exécution et son avancement sont dans
+> `ios/SPEC.md`.
 
 ## 1. Ce qu'on construit
 
@@ -144,73 +145,16 @@ personne ne le voie. Réponse : **les réponses réelles de l'API deviennent des
 | Données personnelles dans les journaux | `OSLog` avec `privacy: .private` ; aucune réponse d'API journalisée |
 | Exigence Apple | Fichier `PrivacyInfo.xcprivacy` : ce que l'application collecte (rien) et les API sensibles utilisées |
 
-## 7. Jalons
+## 7. Jalons et décisions
 
-Une branche et une pull request par jalon ; à la fin de chacun, CI verte, `docs/DECISIONS.md`
-mis à jour, résumé.
+Les jalons, leurs critères de « terminé » et leur avancement sont dans `ios/SPEC.md`.
 
-### Jalon 0 : socle et outillage
-- Dossier `ios/`, package `TriageKit` avec ses quatre cibles vides et leur règle de dépendance.
-- `project.yml` (XcodeGen) ; application vide qui s'ouvre sur un écran « Triage ».
-- swift-format configuré ; deux jobs de CI : `ios-core` (Linux : build, tests, style) et
-  `ios-app` (macOS : génération du projet, compilation pour le simulateur, lancement).
-- Vérifier sous Linux que `Observation` et Swift Testing sont disponibles.
-- **Fini quand** : les deux jobs sont verts et la CI publie une capture de l'application vide.
+Décisions de cadrage, prises avec l'utilisateur le 3 décembre 2026 :
 
-### Jalon 1 : domaine et cas d'utilisation (Linux)
-- Entités, erreurs du domaine, ports sortants, les sept cas d'utilisation.
-- Faux ports en mémoire pour les tests.
-- **Fini quand** : chaque cas d'utilisation est testé, succès et erreurs (session expirée,
-  interdit, validation, hors ligne).
-
-### Jalon 2 : contrat d'API et adaptateur HTTP (Laravel et Linux)
-- Côté Laravel : le test de contrat et `contracts/api-v1/` (section 5).
-- `TriageHTTP` : routes, DTO, traduction des réponses (200, 201, 204, 401, 403, 404, 422, 429,
-  5xx, hors ligne) en résultats du domaine.
-- **Fini quand** : les tests Swift décodent toutes les réponses réelles, et modifier un champ
-  d'une `JsonResource` Laravel fait échouer la CI.
-
-### Jalon 3 : adaptateurs Apple (macOS)
-- `URLSessionHTTPClient` (délais, en-têtes, épinglage optionnel).
-- `KeychainCredentialStore`.
-- **Fini quand** : leurs tests passent sur la CI macOS.
-
-### Jalon 4 : écrans du technicien
-- ViewModels (Linux) : connexion avec code de double authentification, liste (filtre par statut,
-  pagination, actualisation par glissement, badge « en retard »), détail (fil, notes internes,
-  statuts permis, réponse ou note interne), déconnexion, session expirée.
-- Vues SwiftUI, aperçus, mode sombre, tailles de texte dynamiques, libellés VoiceOver, textes en
-  français dans un catalogue de chaînes.
-- **Fini quand** : chaque ViewModel est testé sous Linux, et l'application compile et se lance
-  sur la CI macOS.
-
-### Jalon 5 : parcours de bout en bout sur simulateur (macOS)
-- Comme le job Android sur émulateur : un vrai serveur Triage avec les données de démonstration,
-  puis un test XCUITest qui se connecte, ouvre un ticket et le marque comme résolu.
-- Une capture d'écran par étape, publiée par la CI ; captures dans la documentation.
-- **Fini quand** : le job est vert et les captures sont dans `docs/captures/`.
-
-### Jalon 6 : sécurité et finition
-- Verrouillage Face ID facultatif, contenu masqué en arrière-plan, `PrivacyInfo.xcprivacy`,
-  vérification de l'exception App Transport Security en Release.
-- `ios/README.md`, section iOS de `docs/SECURITE.md`, décisions dans `docs/DECISIONS.md`.
-- **Fini quand** : la version Release refuse le HTTP, et chaque protection de la section 6 a
-  son test ou sa vérification écrite.
-
-### Jalons optionnels (changements côté serveur)
-
-| Jalon | Contenu | Prérequis |
-|---|---|---|
-| 7. Photos jointes | Route `POST /tickets/{id}/attachments` pour l'API, mêmes règles que le site ; appareil photo et photothèque, compression JPEG | Aucun |
-| 8. Mode salarié | Ouvrir l'API aux salariés (nouvelle Gate, Policies existantes) : créer un ticket avec photo, mes tickets, centre d'aide, avis | Revue de sécurité de l'API |
-| 9. Notifications push et TestFlight | Notifications APNs envoyées par Laravel ; distribution aux testeurs | Abonnement développeur Apple payant |
-
-## 8. Décisions à prendre ensemble
-
-1. **Périmètre de la V1** : technicien seul (recommandé : aucun changement serveur), ou mode
-   salarié dès le départ ?
-2. **As-tu un Mac ?** Sinon tout passe par la CI macOS, ce que le plan prévoit déjà.
-3. **Abonnement développeur Apple** (environ 99 $ par an) : sans lui, pas de TestFlight ni de
-   notifications push, donc pas de jalon 9.
-4. **iOS 17 minimum** : d'accord ?
-5. **Jalons optionnels** : lesquels garder ?
+| Question | Décision |
+|---|---|
+| Périmètre de la V1 | Technicien seul, sans changement de l'API |
+| Mac | Aucun : l'application est compilée et testée par la CI macOS |
+| Compte développeur Apple | Aucun : pas de TestFlight, pas de notifications push, pas d'iPhone réel |
+| Version minimale | iOS 17 |
+| Photos jointes, mode salarié, notifications push | Exclus de la V1 |
