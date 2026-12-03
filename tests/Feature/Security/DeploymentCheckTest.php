@@ -105,7 +105,9 @@ test('Ollama on another machine is refused over plain HTTP', function (string $b
 })->with([
     'same machine' => ['http://localhost:11434', false, false],
     'same machine by address' => ['http://127.0.0.1:11434', false, false],
+    'same machine, written in capitals' => ['HTTP://LOCALHOST:11434', false, false],
     'other machine over HTTPS' => ['https://ia.exemple.fr', false, false],
+    'other machine over HTTPS, written in capitals' => ['HTTPS://ia.exemple.fr', false, false],
     'other machine over HTTP' => ['http://192.168.1.50:11434', false, true],
     'other machine over HTTP, accepted on purpose' => ['http://192.168.1.50:11434', true, false],
 ]);
