@@ -164,7 +164,7 @@ ou un ticket non assigné renvoie une erreur 403, pour qu'un téléphone perdu n
 
 | Code | Cas |
 |---|---|
-| 404 | Le ticket n'existe pas. |
+| 404 | Le ticket n'existe pas : `{"message": "Ressource introuvable."}`. |
 
 ## PATCH /tickets/{id}/status
 
@@ -217,11 +217,14 @@ Comme sur le site, un compte envoie au plus 10 messages par minute (`LIMIT_MESSA
 
 | Code | Cas |
 |---|---|
-| 403 | Le ticket est clos. |
+| 403 | Le ticket est clos : `{"message": "Ce ticket est clos : la discussion est fermée."}`. |
 | 422 | Message vide ou trop long. |
 | 429 | Plus de 10 messages en une minute. |
 
 ## Erreurs
+
+Les messages d'erreur sont en français et ne nomment jamais une classe interne. Un refus d'une
+Policy donne sa raison quand il en a une (ticket clos, ticket d'un autre technicien).
 
 Toutes les erreurs sont en JSON, avec au minimum un champ `message`.
 

@@ -39,7 +39,7 @@ sélecteur d'applications, français, mode sombre, tailles de texte dynamiques, 
 | Notifications push, TestFlight, installation sur un iPhone réel | Pas de compte développeur Apple |
 | Mode hors connexion | Comme sur Android |
 | Interface optimisée iPad | L'application cible l'iPhone |
-| Changement de l'API `/api/v1` | La V1 utilise l'API telle quelle ; seuls des tests sont ajoutés côté Laravel |
+| Nouvelle route ou nouveau champ dans l'API `/api/v1` | La V1 utilise l'API telle quelle ; côté Laravel, seulement le test de contrat et les corrections qu'il a révélées (D96) |
 
 ## Contraintes techniques
 

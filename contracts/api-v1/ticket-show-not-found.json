@@ -2,6 +2,6 @@
     "status": 404,
     "headers": {},
     "body": {
-        "message": "No query results for model [App\\Models\\Ticket] 999"
+        "message": "Ressource introuvable."
     }
 }

@@ -661,7 +661,6 @@ sécurité. Le cœur est donc vérifié par un job Linux (image officielle `swif
 le simulateur par un job macOS. Pour le Swift, on pousse puis on lit la CI
 (`ios/scripts/ci-status.sh --wait`) : aucun « ça marche » sans le résultat d'un job.
 
-
 ### D95 — Un contrat d'API partagé, écrit par Laravel
 
 Les réponses réelles de l'API v1 sont enregistrées dans `contracts/api-v1/*.json` par le test
@@ -669,3 +668,12 @@ Pest `ApiContractTest`, avec des données fixes (date, comptes, tickets). Larave
 réponse change ; les tests Swift décodent les mêmes fichiers. Un seul fichier fait foi des deux
 côtés, plutôt que des exemples recopiés à la main qui divergeraient. Le test ne tourne que sur
 SQLite, où les identifiants reviennent en arrière avec la transaction.
+
+### D96 — Des erreurs d'API en français, qui disent pourquoi
+
+Le contrat a montré que l'API répondait parfois en anglais (« Unauthenticated. ») et qu'un 404
+nommait une classe interne (« No query results for model [App\\Models\\Ticket] »). Pour `/api/*`,
+`bootstrap/app.php` remplace ces messages par des phrases françaises, sans détail interne. Les
+refus de la Policy donnent leur raison (ticket clos, ticket d'un autre technicien), et la liste
+filtrée garde son filtre dans ses liens de page.
+

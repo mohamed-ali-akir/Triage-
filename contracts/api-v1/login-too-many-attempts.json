@@ -4,6 +4,6 @@
         "retry-after": "60"
     },
     "body": {
-        "message": "Too Many Attempts."
+        "message": "Trop de requêtes. Réessayez dans un instant."
     }
 }

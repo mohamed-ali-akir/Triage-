@@ -2,6 +2,6 @@
     "status": 401,
     "headers": {},
     "body": {
-        "message": "Unauthenticated."
+        "message": "Session absente ou expirée : reconnectez-vous."
     }
 }
