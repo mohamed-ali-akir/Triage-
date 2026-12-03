@@ -721,9 +721,10 @@ le verrou s'éteint ; l'écran verrouillé propose aussi la déconnexion. Le tec
 jamais bloqué. Le réglage est un booléen dans `UserDefaults`. L'écran est masqué (et caché à
 VoiceOver) dès que l'application quitte le premier plan, même sans Face ID.
 
-### D103 — Le serveur du parcours iOS hache au coût 4
+### D103 — Le serveur du parcours iOS tourne avec quatre processus PHP
 
-Pendant le parcours, Xcode et le simulateur chargent tant le runner que `/up` met jusqu'à 20 s.
-La connexion, seule requête qui calcule un hachage bcrypt, dépassait alors le délai de 20 s de
-l'application. Ce serveur de test hache au coût 4, comme `phpunit.xml`, avec OPcache et quatre
-processus PHP. Le délai de l'application ne change pas : il vaut pour un vrai réseau.
+`php artisan serve` ne lance qu'un processus PHP : tant qu'il sert une connexion que l'application
+garde ouverte, toutes les autres requêtes attendent, et la connexion dépassait le délai de 20 s.
+Le serveur de test démarre donc quatre processus (`PHP_CLI_SERVER_WORKERS=4`, qui exige
+`--no-reload`), avec OPcache et un hachage de coût 4 comme `phpunit.xml`. Le délai de
+l'application ne change pas : il vaut pour un vrai réseau.

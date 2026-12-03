@@ -201,9 +201,12 @@ jobs:
           touch database/database.sqlite
           php artisan key:generate
           php artisan migrate --seed --force
-          PHP_CLI_SERVER_WORKERS=4 nohup php artisan serve --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
+          # Several PHP processes: a single one is held by a connection the app keeps open, and
+          # every other request waits (the login took 24 s). They need --no-reload.
+          PHP_CLI_SERVER_WORKERS=4 nohup php artisan serve --no-reload --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
           sleep 3
           curl --fail --silent --output /dev/null http://127.0.0.1:8000/up
+          if grep -q "Only creating a single server" serve.log; then cat serve.log; exit 1; fi
           # A login from the runner itself, timed: the journey fails if the server is slow to answer.
           php -v
           curl --fail --silent --output /dev/null --write-out "Connexion de contrôle : %{http_code} en %{time_total} s\n" \
