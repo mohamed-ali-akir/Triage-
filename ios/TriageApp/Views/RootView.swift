@@ -9,18 +9,43 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        let cover = Cover.of(
+            isLoggedIn: container.session.isLoggedIn,
+            isLocked: container.lock.isLocked,
+            isActive: scenePhase == .active
+        )
+
         ZStack {
             screens
+                // Behind a cover, VoiceOver must not read the tickets nor act on them.
+                .accessibilityHidden(cover != .none)
 
-            if container.session.isLoggedIn && container.lock.isLocked {
-                LockScreen(lock: container.lock)
-            } else if scenePhase != .active {
+            switch cover {
+            case .lock:
+                LockScreen(lock: container.lock) {
+                    Task { await container.session.logOut() }
+                }
+            case .privacy:
                 PrivacyCover()
+            case .none:
+                EmptyView()
             }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 container.lock.didEnterBackground()
+            }
+        }
+        .onChange(of: container.session.isLoggedIn) { wasLoggedIn, isLoggedIn in
+            if !wasLoggedIn && isLoggedIn {
+                container.lock.didLogIn()
+            }
+        }
+        // Face ID is asked once the application is in front again: asked from the background,
+        // it would fail at once.
+        .task(id: scenePhase) {
+            if scenePhase == .active && cover == .lock {
+                await container.lock.unlock(reason: LockScreen.reason)
             }
         }
     }

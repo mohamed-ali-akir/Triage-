@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Checks that the iOS code logs nothing in clear.
 
-- print, debugPrint, dump and NSLog are forbidden in the sources (not in the tests): their output
-  goes to the logs of the device without any privacy.
-- Every value interpolated in a message of an OSLog Logger states its privacy (.public or
-  .private): the default hides it, but saying it makes the choice visible in review.
+- print, debugPrint, dump, NSLog and os_log are forbidden in the sources (not in the tests): their
+  output goes to the logs of the device without any stated privacy. Logger is the only way.
+- Every value interpolated in a message given to a logging method (debug, info, error…, whatever
+  the name of the Logger) states its privacy (.public or .private): the default hides it, but
+  saying it makes the choice visible in review.
 
     python3 ios/scripts/check-logs.py
 """
@@ -16,8 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = [ROOT / "TriageApp", ROOT / "TriageKit" / "Sources"]
 
-FORBIDDEN = re.compile(r'(?<![\w.])(print|debugPrint|dump|NSLog)\(')
-LOG_CALL = re.compile(r'\blog(?:ger)?\.(?:debug|info|notice|error|warning|fault|critical|trace|log)\(\s*"((?:[^"\\]|\\.)*)"', re.S)
+FORBIDDEN = re.compile(r'(?<![\w.])(print|debugPrint|dump|NSLog|os_log)\(')
+LOG_CALL = re.compile(r'\.(?:debug|info|notice|error|warning|fault|critical|trace|log)\(\s*"((?:[^"\\]|\\.)*)"', re.S)
 INTERPOLATION = re.compile(r'\\\(((?:[^()]|\([^()]*\))*)\)')
 
 

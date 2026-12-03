@@ -82,7 +82,15 @@ struct TicketListScreen: View {
 
     private var accountMenu: some View {
         Menu {
-            Toggle("Verrouiller avec Face ID", isOn: Bindable(container.lock).isEnabled)
+            Toggle(
+                "Verrouiller avec Face ID",
+                isOn: Binding(
+                    get: { container.lock.isEnabled },
+                    set: { container.lock.setEnabled($0) }
+                )
+            )
+            // Without a passcode on the iPhone, nothing could unlock the application.
+            .disabled(!container.lock.isAvailable)
             Button("Déconnexion", role: .destructive) {
                 Task { await container.session.logOut() }
             }

@@ -163,7 +163,7 @@ jobs:
         with:
           name: captures-ios
           path: ios/build/captures/
-          if-no-files-found: warn
+          if-no-files-found: error
 
   # The journey of the technician on the simulator, against a real Triage server started here with
   # the demonstration data: log in, open the VPN ticket, resolve it, see « Clos » offered.
@@ -251,6 +251,14 @@ jobs:
           xcrun xcresulttool export attachments --path build/E2E.xcresult --output-path build/captures-e2e
           ls -l build/captures-e2e
 
+      # A green journey must leave its proof: one screenshot per step.
+      - name: Quatre captures du parcours
+        working-directory: ios
+        run: |
+          count=$(find build/captures-e2e -name '*.png' | wc -l | tr -d ' ')
+          echo "Captures : $count"
+          test "$count" -ge 4
+
       # The artifacts are not always at hand: the failure and the screen it happened on are printed.
       - name: Échec du parcours, lisible dans le journal
         if: failure()
@@ -270,7 +278,7 @@ jobs:
         with:
           name: captures-ios-parcours
           path: ios/build/captures-e2e/
-          if-no-files-found: warn
+          if-no-files-found: error
 
       - name: Journaux du serveur
         if: always()

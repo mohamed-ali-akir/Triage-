@@ -10,6 +10,7 @@ struct PrivacyCover: View {
             Label("Triage", systemImage: "lifepreserver")
                 .font(.largeTitle.weight(.semibold))
         }
+        .accessibilityAddTraits(.isModal)
         .accessibilityIdentifier("privacy.cover")
     }
 }
@@ -17,6 +18,11 @@ struct PrivacyCover: View {
 /// Shown when the Face ID lock is enabled and the technician comes back to the application.
 struct LockScreen: View {
     let lock: AppLock
+    let logOut: () -> Void
+
+    static var reason: String {
+        String(localized: "Déverrouillez Triage pour voir vos tickets.")
+    }
 
     var body: some View {
         ZStack {
@@ -32,16 +38,16 @@ struct LockScreen: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(lock.isAuthenticating)
                     .accessibilityIdentifier("lock.unlock")
+                // A way out that needs no Face ID: the password gives access again.
+                Button("Déconnexion", role: .destructive, action: logOut)
+                    .disabled(lock.isAuthenticating)
+                    .accessibilityIdentifier("lock.logout")
             }
         }
-        .task { await lock.unlock(reason: reason) }
-    }
-
-    private var reason: String {
-        String(localized: "Déverrouillez Triage pour voir vos tickets.")
+        .accessibilityAddTraits(.isModal)
     }
 
     private func unlock() {
-        Task { await lock.unlock(reason: reason) }
+        Task { await lock.unlock(reason: Self.reason) }
     }
 }

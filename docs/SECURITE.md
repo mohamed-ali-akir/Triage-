@@ -125,7 +125,7 @@ son test ou sa vérification de CI.
 | Session révoquée | 401 : session effacée de l'appareil, retour à la connexion avec « session expirée ». Le 401 d'un ancien jeton n'efface pas la session ouverte depuis | `TicketUseCaseTests`, `SessionKeeperTests`, `AppContainerTests.expiredSession` |
 | Trafic intercepté | App Transport Security : HTTPS imposé. Exception limitée aux adresses locales et à la configuration Debug (serveur de développement) | Étape « Version Release, HTTPS seulement » du job `ios-app`, `DebugTransportSecurityTests` |
 | Jeton dans un journal | `AccessToken`, `Credentials` et `HTTPRequest` masquent le jeton, le mot de passe et le code dans leur description et dans `dump`. Journaux OSLog : adresse privée, ni en-tête ni corps ; `print` interdit | `DomainTests.dumpIsRedacted`, `requestIsRedacted`, `ios/scripts/check-logs.py` |
-| Téléphone prêté ou posé | Verrouillage Face ID facultatif (code de l'iPhone en secours) ; tickets masqués dans le sélecteur d'applications | `AppLockTests` |
+| Téléphone prêté ou posé | Verrouillage Face ID facultatif (code de l'iPhone en secours) ; tickets masqués dans le sélecteur d'applications et cachés à VoiceOver derrière le verrou | `AppLockTests`, `CoverTests` |
 | Trop de requêtes | 429 : message, pas de nouvel essai en boucle | `refusedLogin`, `TicketListViewModelTests.failure` |
 | Exigence d'Apple | `PrivacyInfo.xcprivacy` : ni suivi ni donnée collectée ; seule API sensible, `UserDefaults` pour le réglage Face ID | `PrivacyTests`, étape Release du job `ios-app` |
 

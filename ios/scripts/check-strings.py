@@ -21,10 +21,11 @@ CATALOGUE = SOURCES / "Resources" / "Localizable.xcstrings"
 # A literal given as first argument to one of these is a localised key (LocalizedStringKey).
 VIEWS = (
     "Text|Label|Button|TextField|SecureField|Toggle|Section|LabeledContent|ProgressView"
-    "|ContentUnavailableView|Picker|Menu|navigationTitle"
+    "|ContentUnavailableView|Picker|Menu|Link|navigationTitle|alert|confirmationDialog"
+    "|accessibilityLabel|accessibilityHint|accessibilityValue"
 )
 LOCALISED = re.compile(
-    r'\b(?:(?:' + VIEWS + r')\(|String\(localized:)\s*"((?:[^"\\]|\\.)*)"'
+    r'\b(?:(?:' + VIEWS + r')\(|String\(localized:|prompt:)\s*"((?:[^"\\]|\\.)*)"'
 )
 INTERPOLATION = re.compile(r'\\\((?:[^()]|\([^()]*\))*\)')
 

@@ -715,10 +715,11 @@ autorise HTTP vers les adresses locales seulement, par un script qui modifie l'`
 
 ### D102 — Face ID facultatif, avec le code de l'iPhone en secours
 
-Le verrouillage s'active dans le menu du compte. Il utilise `.deviceOwnerAuthentication` : si Face
-ID échoue, le code de l'iPhone déverrouille, et le technicien n'est jamais bloqué hors de ses
-tickets. Le réglage est un booléen dans `UserDefaults`, déclaré dans `PrivacyInfo.xcprivacy`.
-L'écran est masqué dès que l'application quitte le premier plan, même sans Face ID.
+Le verrouillage s'active dans le menu du compte, seulement si l'iPhone a un code. Il utilise
+`.deviceOwnerAuthentication` : si Face ID échoue, le code déverrouille ; si le code a été retiré,
+le verrou s'éteint ; l'écran verrouillé propose aussi la déconnexion. Le technicien n'est donc
+jamais bloqué. Le réglage est un booléen dans `UserDefaults`. L'écran est masqué (et caché à
+VoiceOver) dès que l'application quitte le premier plan, même sans Face ID.
 
 ### D103 — Le serveur du parcours iOS hache au coût 4
 
