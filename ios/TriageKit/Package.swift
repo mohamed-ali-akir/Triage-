@@ -26,8 +26,11 @@ let package = Package(
         .target(name: "TriageTestSupport", dependencies: ["TriageApplication", "TriageDomain"]),
 
         .testTarget(name: "TriageDomainTests", dependencies: ["TriageDomain"]),
-        .testTarget(name: "TriageApplicationTests", dependencies: ["TriageApplication", "TriageTestSupport"]),
-        .testTarget(name: "TriageHTTPTests", dependencies: ["TriageHTTP", "TriageTestSupport"]),
-        .testTarget(name: "TriagePresentationTests", dependencies: ["TriagePresentation", "TriageTestSupport"]),
+        .testTarget(name: "TriageApplicationTests", dependencies: ["TriageApplication", "TriageDomain", "TriageTestSupport"]),
+        .testTarget(name: "TriageHTTPTests", dependencies: ["TriageHTTP", "TriageApplication", "TriageDomain", "TriageTestSupport"]),
+        .testTarget(
+            name: "TriagePresentationTests",
+            dependencies: ["TriagePresentation", "TriageApplication", "TriageDomain", "TriageTestSupport"]
+        ),
     ]
 )
