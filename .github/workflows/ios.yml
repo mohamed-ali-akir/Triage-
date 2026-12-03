@@ -180,8 +180,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # The simulator and Xcode keep the runner busy during the journey: even /up then takes 2 to
-      # 20 s. OPcache spares compiling Laravel on every request.
+      # The runner is saturated while Xcode builds and the simulator boots: /up then took up to
+      # 20 s, and the login of the journey ran out of time. Everything heavy happens before the
+      # journey (no indexing, simulator booted, tests built), and the journey waits for calm.
+      - name: Indexation Spotlight coupée
+        run: sudo mdutil -a -i off || true
+
+      - name: Choisir et démarrer un simulateur
+        id: simulator
+        working-directory: ios
+        run: |
+          udid="$(scripts/simulator.sh)"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$udid" || true
+
+      # OPcache spares compiling Laravel on every request.
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.3'
@@ -207,6 +220,10 @@ jobs:
           sleep 3
           curl --fail --silent --output /dev/null http://127.0.0.1:8000/up
           if grep -q "Only creating a single server" serve.log; then cat serve.log; exit 1; fi
+          # The server goes before Xcode and the simulator when the processor is busy.
+          pids="$(pgrep -f 'artisan serve|-S 127.0.0.1:8000' | tr '\n' ' ')"
+          sudo renice -n -10 -p $pids || echo "Priorité du serveur inchangée"
+          ps -o pid,nice,command -p "$(echo $pids | tr ' ' ',')" || true
           # A login from the runner itself, timed: the journey fails if the server is slow to answer.
           php -v
           curl --fail --silent --output /dev/null --write-out "Connexion de contrôle : %{http_code} en %{time_total} s\n" \
@@ -226,18 +243,35 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
-      - name: Choisir un simulateur
-        id: simulator
+      - name: Compiler l'application et le test
         working-directory: ios
         run: |
-          udid="$(scripts/simulator.sh)"
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project Triage.xcodeproj \
+            -scheme TriageE2E \
+            -destination "id=${{ steps.simulator.outputs.udid }}" \
+            -derivedDataPath build/DerivedData \
+            -quiet
+
+      - name: Attendre que le runner soit au calme
+        run: |
+          xcrun simctl bootstatus "${{ steps.simulator.outputs.udid }}" -b
+          calm=0
+          for _ in $(seq 1 60); do
+            t=$(curl --silent --output /dev/null --write-out "%{time_total}" http://127.0.0.1:8000/up || echo 99)
+            echo "/up : $t s"
+            if awk "BEGIN { exit !($t < 0.3) }"; then calm=$((calm + 1)); else calm=0; fi
+            [ "$calm" -ge 3 ] && exit 0
+            sleep 3
+          done
+          echo "Le runner reste chargé : le parcours démarre quand même."
 
       - name: Parcours du technicien
         working-directory: ios
         run: |
           set -o pipefail
-          xcodebuild test \
+          xcodebuild test-without-building \
             -project Triage.xcodeproj \
             -scheme TriageE2E \
             -destination "id=${{ steps.simulator.outputs.udid }}" \

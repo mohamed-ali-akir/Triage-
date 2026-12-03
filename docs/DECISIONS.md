@@ -721,10 +721,10 @@ le verrou s'éteint ; l'écran verrouillé propose aussi la déconnexion. Le tec
 jamais bloqué. Le réglage est un booléen dans `UserDefaults`. L'écran est masqué (et caché à
 VoiceOver) dès que l'application quitte le premier plan, même sans Face ID.
 
-### D103 — Le serveur du parcours iOS tourne avec quatre processus PHP
+### D103 — Le parcours iOS démarre quand le runner est au calme
 
-`php artisan serve` ne lance qu'un processus PHP : tant qu'il sert une connexion que l'application
-garde ouverte, toutes les autres requêtes attendent, et la connexion dépassait le délai de 20 s.
-Le serveur de test démarre donc quatre processus (`PHP_CLI_SERVER_WORKERS=4`, qui exige
-`--no-reload`), avec OPcache et un hachage de coût 4 comme `phpunit.xml`. Le délai de
-l'application ne change pas : il vaut pour un vrai réseau.
+Pendant que Xcode compile et que le simulateur démarre, le runner est saturé : `/up` prenait
+jusqu'à 20 s et la connexion du parcours dépassait le délai de 20 s de l'application. Le job coupe
+Spotlight, démarre le simulateur et compile avant le parcours, puis attend que `/up` réponde vite.
+Le serveur de test a la priorité, quatre processus (`--no-reload`), OPcache et un hachage de coût
+4. Le délai de l'application ne change pas : il vaut pour un vrai réseau.
