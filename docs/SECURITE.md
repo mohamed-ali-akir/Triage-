@@ -114,6 +114,23 @@ incomplètes. Chacune a maintenant son test.
 Chaque ligne porte l'adresse IP. Le journal n'a pas d'écran dans l'application : il se lit sur
 le serveur.
 
+## L'application iOS
+
+Elle applique les mêmes règles que l'application Android, avec les moyens d'iOS. Chaque ligne a
+son test ou sa vérification de CI.
+
+| Risque | Réponse | Preuve |
+|---|---|---|
+| Vol du jeton | Trousseau, `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` : lisible téléphone déverrouillé, absent des sauvegardes et d'un nouvel iPhone. Le mot de passe n'est jamais stocké, et il est effacé du ViewModel après la connexion | `KeychainCredentialStoreTests.accessibility` (simulateur), `LoginViewModelTests.success` |
+| Session révoquée | 401 : session effacée de l'appareil, retour à la connexion avec « session expirée ». Le 401 d'un ancien jeton n'efface pas la session ouverte depuis | `TicketUseCaseTests`, `SessionKeeperTests`, `AppContainerTests.expiredSession` |
+| Trafic intercepté | App Transport Security : HTTPS imposé. Exception limitée aux adresses locales et à la configuration Debug (serveur de développement) | Étape « Version Release, HTTPS seulement » du job `ios-app`, `DebugTransportSecurityTests` |
+| Jeton dans un journal | `AccessToken`, `Credentials` et `HTTPRequest` masquent le jeton, le mot de passe et le code dans leur description et dans `dump`. Journaux OSLog : adresse privée, ni en-tête ni corps ; `print` interdit | `DomainTests.dumpIsRedacted`, `requestIsRedacted`, `ios/scripts/check-logs.py` |
+| Téléphone prêté ou posé | Verrouillage Face ID facultatif (code de l'iPhone en secours) ; tickets masqués dans le sélecteur d'applications | `AppLockTests` |
+| Trop de requêtes | 429 : message, pas de nouvel essai en boucle | `refusedLogin`, `TicketListViewModelTests.failure` |
+| Exigence d'Apple | `PrivacyInfo.xcprivacy` : ni suivi ni donnée collectée ; seule API sensible, `UserDefaults` pour le réglage Face ID | `PrivacyTests`, étape Release du job `ios-app` |
+
+Non fait : l'épinglage de certificat (D99), et rien n'a été vérifié sur un vrai iPhone.
+
 ## Ce qui reste une limite
 
 - **Le masquage n'est pas une garantie.** Il repose sur des motifs. Le nom d'une personne

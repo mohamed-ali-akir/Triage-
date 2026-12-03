@@ -698,3 +698,24 @@ L'épinglage fige dans l'application la clé du certificat du serveur. Le serveu
 l'entreprise n'existe pas encore : il n'y a pas de clé à épingler, et une clé mal choisie bloque
 toute l'application au renouvellement du certificat. La version 1 s'appuie sur ATS (HTTPS imposé,
 TLS 1.2 minimum). L'épinglage se branchera dans `URLSessionHTTPClient`, par un délégué de session.
+
+### D100 — Les phrases de l'interface dans un catalogue, vérifié par un script
+
+Les écrans écrivent leurs phrases françaises comme clés de `Localizable.xcstrings`. Xcode ne
+signale pas une phrase absente du catalogue : `ios/scripts/check-strings.py` relève chaque chaîne
+donnée à une vue SwiftUI et échoue si elle manque ou si le catalogue garde une clé inutilisée. Il
+tourne dans `make check` et dans la CI. Un message du serveur est affiché tel quel (`verbatim`).
+
+### D101 — Le parcours iOS contre un vrai serveur, dans la CI
+
+Le job `ios-e2e` démarre Laravel sur le runner macOS avec les données de démonstration, puis
+XCUITest joue le parcours du technicien. C'est le seul test qui parle à un vrai serveur ; il a son
+propre schéma (`TriageE2E`) pour ne pas bloquer les tests unitaires. L'application de Debug
+autorise HTTP vers les adresses locales seulement, par un script qui modifie l'`Info.plist` construit.
+
+### D102 — Face ID facultatif, avec le code de l'iPhone en secours
+
+Le verrouillage s'active dans le menu du compte. Il utilise `.deviceOwnerAuthentication` : si Face
+ID échoue, le code de l'iPhone déverrouille, et le technicien n'est jamais bloqué hors de ses
+tickets. Le réglage est un booléen dans `UserDefaults`, déclaré dans `PrivacyInfo.xcprivacy`.
+L'écran est masqué dès que l'application quitte le premier plan, même sans Face ID.

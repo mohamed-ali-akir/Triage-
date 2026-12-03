@@ -181,3 +181,72 @@ qu'un confort, la règle est dans le cas d'utilisation.
 1. Pourquoi vos ViewModels sont-ils isolés sur le fil principal, et qu'est-ce qui empêche deux
    envois du même message ?
 2. Comment testez-vous l'écran de connexion sans interface, sans réseau et sans iPhone ?
+
+## J6 — Écrans SwiftUI et composition
+
+### Choix
+
+- **Un seul endroit relie tout.** `AppContainer` crée le client de l'API, le trousseau, les cas
+  d'utilisation et les ViewModels. Les écrans ne savent pas quel adaptateur se cache derrière un
+  port. Écarté : un conteneur d'injection de dépendances, inutile pour une dizaine d'objets.
+- **Un écran par session.** `RootView` donne à la liste l'identité du jeton (`.id(token)`) :
+  après une nouvelle connexion, rien de l'ancienne session ne reste à l'écran.
+- **Les phrases dans un catalogue.** Les clés de `Localizable.xcstrings` sont les phrases
+  françaises elles-mêmes ; `check-strings.py` empêche d'en oublier une. Écarté : des clés
+  techniques (`login.submit`), moins lisibles dans le code et sans gain pour une seule langue.
+
+### Exercice
+
+Ajoute sous chaque ticket de la liste sa catégorie (`ticket.category?.name`). Lance
+`python3 ios/scripts/check-strings.py` : faut-il toucher au catalogue ? Pourquoi ?
+
+### Questions d'oral
+
+1. Où sont créés les objets de l'application, et pourquoi à un seul endroit ?
+2. Comment vérifiez-vous qu'aucune phrase de l'interface n'est écrite en dur ?
+
+## J7 — Parcours de bout en bout sur simulateur
+
+### Choix
+
+- **Un vrai serveur, pas une maquette.** Le job `ios-e2e` démarre Laravel avec les données de
+  démonstration sur le runner macOS. Le test touche l'application comme un technicien : il tape
+  l'adresse, ouvre le ticket VPN, choisit « Résolu » et vérifie que « Clos » est proposé.
+- **Les éléments trouvés par identifiant.** `accessibilityIdentifier("login.email")` ne change pas
+  quand une phrase change. Écarté : chercher les boutons par leur texte, fragile.
+- **Une capture par étape**, gardée même après un échec : la dernière montre où le parcours s'est
+  arrêté.
+
+### Exercice
+
+Ajoute à `TechnicianJourneyTests` une étape : écrire « Je regarde. » dans le champ
+`ticket.draft`, appuyer sur `ticket.send`, puis attendre que le message apparaisse dans le fil.
+
+### Questions d'oral
+
+1. Pourquoi un seul test de bout en bout, et tout le reste en tests unitaires ?
+2. Comment l'application de test parle-t-elle en HTTP au serveur local, alors que HTTPS est imposé ?
+
+## J8 — Sécurité et finition
+
+### Choix
+
+- **Le code de l'iPhone en secours de Face ID** (`.deviceOwnerAuthentication`) : un visage mal
+  reconnu ne bloque jamais le technicien.
+- **L'écran masqué hors du premier plan** : iOS photographie l'application pour le sélecteur ;
+  la photo montre le logo, pas un ticket.
+- **Vérifier la version Release, pas la promettre.** La CI compile la Release et refuse toute
+  exception ATS, une adresse en HTTP, ou l'absence du manifeste de confidentialité.
+- **Les journaux disent leur confidentialité.** `check-logs.py` interdit `print` et exige
+  `privacy:` sur chaque valeur d'un journal OSLog.
+
+### Exercice
+
+Ajoute un délai au verrouillage : ne verrouiller que si l'application est restée plus de
+30 secondes en arrière-plan. Écris d'abord le test dans `ios/TriageAppTests/SecurityTests.swift`
+(passe une horloge à `AppLock`, comme `SessionKeeper` reçoit `now`).
+
+### Questions d'oral
+
+1. Où est rangé le jeton, et que se passe-t-il si l'iPhone est sauvegardé puis restauré sur un autre ?
+2. Comment prouvez-vous que la version publiée n'accepte que HTTPS ?
