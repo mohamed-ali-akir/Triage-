@@ -204,6 +204,19 @@ jobs:
           xcrun xcresulttool export attachments --path build/E2E.xcresult --output-path build/captures-e2e
           ls -l build/captures-e2e
 
+      # The artifacts are not always at hand: the failure and the screen it happened on are printed.
+      - name: Échec du parcours, lisible dans le journal
+        if: failure()
+        working-directory: ios
+        continue-on-error: true
+        run: |
+          xcrun xcresulttool get test-results tests --path build/E2E.xcresult \
+            | jq -r '.. | objects | select(.nodeType? == "Failure Message") | .name'
+          for file in build/captures-e2e/*.txt; do
+            echo "== $file"
+            head -n 120 "$file"
+          done
+
       - name: Publier les captures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -27,7 +27,12 @@ final class TechnicianJourneyTests: XCTestCase {
         let ticket = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", vpnTicket))
             .firstMatch
-        XCTAssertTrue(ticket.waitForExistence(timeout: 20), "The VPN ticket is not in the list")
+        guard ticket.waitForExistence(timeout: 20) else {
+            capture(app, "2-echec-apres-connexion")
+            let error = app.descendants(matching: .any)["error"]
+            XCTFail("The VPN ticket is not in the list. Error shown: \(error.exists ? error.label : "none")")
+            return
+        }
         capture(app, "2-mes-tickets")
         ticket.tap()
 
