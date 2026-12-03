@@ -42,11 +42,13 @@ class AppServiceProvider extends ServiceProvider
         $this->writeAuditJournal();
 
         // One password policy for the whole application: length matters more than complexity.
-        Password::defaults(fn () => Password::min(12));
+        // At most 255 characters, like the login form: a longer password could never be typed back.
+        Password::defaults(fn () => Password::min(12)->max(255));
 
-        // Behind a reverse proxy, read the real address of the visitor.
+        // Behind a reverse proxy, read the real address of the visitor. Given as a string, the
+        // framework cuts the list at the commas, trims each address and understands "*".
         if (filled(config('security.trusted_proxies'))) {
-            TrustProxies::at(explode(',', (string) config('security.trusted_proxies')));
+            TrustProxies::at(trim((string) config('security.trusted_proxies')));
         }
 
         // In production every generated link is an HTTPS link.

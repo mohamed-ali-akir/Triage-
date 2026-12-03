@@ -90,6 +90,22 @@ test('the queue can be searched by title', function () {
         ->assertSee('Mot de passe expiré');
 });
 
+test('"%" and "_" in a search are read as plain characters', function () {
+    Ticket::factory()->pendingValidation()->create(['title' => 'Disque plein à 100%']);
+    Ticket::factory()->pendingValidation()->create(['title' => 'Partage compta_2026 inaccessible']);
+    Ticket::factory()->pendingValidation()->create(['title' => 'Vidéoprojecteur de la salle A12']);
+
+    Livewire::actingAs($this->technician)
+        ->test(TicketQueue::class)
+        ->set('search', '%')
+        ->assertSee('Disque plein à 100%')
+        ->assertDontSee('Partage compta_2026 inaccessible')
+        ->assertDontSee('Vidéoprojecteur de la salle A12')
+        ->set('search', 'a_2')
+        ->assertSee('Partage compta_2026 inaccessible')
+        ->assertDontSee('Vidéoprojecteur de la salle A12');
+});
+
 test('an unknown filter value is ignored', function () {
     Ticket::factory()->pendingValidation()->create(['title' => 'Ticket visible']);
 

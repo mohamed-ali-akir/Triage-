@@ -107,6 +107,16 @@ test('the AI confirms which candidates are real duplicates', function () {
         ->and(AiLog::query()->sole()->purpose)->toBe('duplicates');
 });
 
+test('an answer wrapped in a Markdown code block is read like the other AI answers', function () {
+    config(['ai.enabled' => true]);
+    $ticket = newPrinterTicket();
+    $this->ai->willReturn("```json\n{\"duplicate_ids\":[{$this->printer->id}]}\n```");
+
+    DetectDuplicates::dispatchSync($ticket);
+
+    expect($ticket->duplicateOf()->sole()->pivot->detected_by)->toBe('ai');
+});
+
 test('when the AI finds no real duplicate, nothing is reported', function () {
     config(['ai.enabled' => true]);
     $ticket = newPrinterTicket();

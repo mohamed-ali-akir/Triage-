@@ -152,6 +152,20 @@ test('the right to erasure also removes the name from what other people wrote', 
         ->and($suggestion->refresh()->reply)->toBe('Bonjour, nous prévenons [personne anonymisée].');
 });
 
+test('the right to erasure also removes the name from the satisfaction comments of other people', function () {
+    $technician = User::factory()->technician()->create(['name' => 'Thomas Bernard', 'email' => 'thomas@exemple.fr']);
+
+    $ticket = closedTicket(attributes: [
+        'satisfaction_score' => 5,
+        'satisfaction_comment' => 'Merci à Thomas Bernard, très rapide.',
+    ]);
+
+    app(TicketAnonymizer::class)->anonymizeUser($technician);
+
+    expect($ticket->refresh()->satisfaction_comment)->toBe('Merci à [personne anonymisée], très rapide.')
+        ->and($ticket->satisfaction_score)->toBe(5);
+});
+
 test('an anonymized account can no longer log in', function () {
     $user = User::factory()->create(['email' => 'karim@exemple.fr']);
 
