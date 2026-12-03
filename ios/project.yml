@@ -14,12 +14,8 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_TREAT_WARNINGS_AS_ERRORS: true
-    TARGETED_DEVICE_FAMILY: "1"
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
-    # No Apple developer account: builds are signed locally, for the simulator only.
-    CODE_SIGN_STYLE: Automatic
-    CODE_SIGN_IDENTITY: "-"
 
 packages:
   TriageKit:
@@ -47,6 +43,11 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: fr.triage.TriageApp
+        # iPhone only. Set on the target: XcodeGen presets would override a project-level value.
+        TARGETED_DEVICE_FAMILY: "1"
+        # No Apple developer account: builds are signed locally, for the simulator only.
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
         # Replaced by the address of the real server of the company when the application is released.
         TRIAGE_API_BASE_URL: https://support.example.com/api/v1/
       configs:

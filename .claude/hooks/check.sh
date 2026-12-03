@@ -3,6 +3,8 @@
 # Nothing changed: nothing to check. Otherwise "make check" must pass.
 set -uo pipefail
 
+input="$(cat 2>/dev/null || true)"
+
 cd "${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}" || exit 0
 
 if [ -z "$(git status --porcelain)" ]; then
@@ -11,6 +13,12 @@ fi
 
 output="$(make check 2>&1)"
 status=$?
+
+if [ "$status" -ne 0 ] && echo "$input" | grep -q '"stop_hook_active": *true'; then
+    # Already blocked once for this turn: say it, do not loop (for example vendor/ missing in a worktree).
+    echo "make check still fails; the turn ends anyway. Fix it before committing." >&2
+    exit 0
+fi
 
 if [ "$status" -ne 0 ]; then
     {

@@ -6,7 +6,7 @@ set -euo pipefail
 name="${1:?Give (part of) the name of the job}"
 lines="${2:-150}"
 sha="$(git rev-parse HEAD)"
-repository="$(git remote get-url origin | sed -E 's#\.git$##' | awk -F/ '{print $(NF-1)"/"$NF}')"
+repository="$(git remote get-url origin | sed -E 's#\.git$##; s#^[^@/]+@[^:]+:#/#' | awk -F/ '{print $(NF-1)"/"$NF}')"
 
 job="$(gh api "repos/${repository}/commits/${sha}/check-runs?per_page=100" \
     --jq "[.check_runs[] | select(.name | contains(\"${name}\"))] | max_by(.id) | .id")"

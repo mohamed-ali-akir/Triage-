@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Shows the result of every CI job for the current commit, read from the GitHub API.
 #   ios/scripts/ci-status.sh          one look
-#   ios/scripts/ci-status.sh --wait   wait until every job has finished
+#   ios/scripts/ci-status.sh --wait   wait until every job has finished (60 minutes at most)
 # Exits with 1 if a job failed, 3 if jobs are still running (without --wait), 4 if the API is unreachable.
 set -euo pipefail
 
 sha="$(git rev-parse HEAD)"
-repository="$(git remote get-url origin | sed -E 's#\.git$##' | awk -F/ '{print $(NF-1)"/"$NF}')"
+repository="$(git remote get-url origin | sed -E 's#\.git$##; s#^[^@/]+@[^:]+:#/#' | awk -F/ '{print $(NF-1)"/"$NF}')"
 
 summary() {
     gh api "repos/${repository}/commits/${sha}/check-runs?per_page=100" --jq '
@@ -15,9 +15,21 @@ summary() {
         | .[] | "\(.status)\t\(.conclusion // "-")\t\(.name)\t\(.id)"'
 }
 
+deadline=$(( $(date +%s) + 3600 ))
+
 while true; do
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+        echo "Still not finished after 60 minutes." >&2
+        exit 3
+    fi
+
     # A passing error of the GitHub API is not a failure of the CI: look again.
-    if ! result="$(summary)"; then
+    if ! result="$(summary 2>/tmp/ci-status-error)"; then
+        # Authentication or unknown repository: waiting will not fix it.
+        if grep -qE 'HTTP (401|403|404)' /tmp/ci-status-error; then
+            cat /tmp/ci-status-error >&2
+            exit 4
+        fi
         [ "${1:-}" = "--wait" ] || { echo "GitHub API unreachable." >&2; exit 4; }
         sleep 30
         continue
