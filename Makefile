@@ -18,6 +18,7 @@ check-php:
 # Core of the iOS application: build with the dependency rule enforced, tests, style.
 # Without a Swift toolchain on this machine, the CI job "iOS — cœur (Linux)" does the same checks.
 check-ios:
+	@python3 ios/scripts/check-strings.py
 	@if command -v swift >/dev/null 2>&1; then \
 		cd $(SWIFT_PACKAGE) \
 		&& swift build --build-tests --explicit-target-dependency-import-check error \
