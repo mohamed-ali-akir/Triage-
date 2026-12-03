@@ -119,7 +119,7 @@ test('personal data is masked before the ticket is sent', function () {
 
     submitTicket(
         'Sophie Lambert ne peut plus se connecter',
-        'Son adresse sophie.lambert@exemple.fr est refusée depuis 192.168.4.12. Joignable au 06 12 34 56 78. '
+        'Son adresse sophie.lambert@exemple.fr est refusée depuis 192.168.4.12. Joignable au 06 39 98 12 34. '
         .'Elle a essayé le mot de passe : Soleil2026 sans succès. Signé Karim Benali.',
     );
 
@@ -128,7 +128,7 @@ test('personal data is masked before the ticket is sent', function () {
     // The password never reached the database: it was removed when the ticket was stored.
     expect($sent)->toContain('[NOM_1]', '[EMAIL_1]', '[IP_1]', '[TELEPHONE_1]', '[mot de passe retiré]');
 
-    foreach (['Sophie', 'Lambert', 'Karim', 'Benali', 'exemple.fr', '192.168.4.12', '06 12 34 56 78', 'Soleil2026'] as $secret) {
+    foreach (['Sophie', 'Lambert', 'Karim', 'Benali', 'exemple.fr', '192.168.4.12', '06 39 98 12 34', 'Soleil2026'] as $secret) {
         expect($sent)->not->toContain($secret);
     }
 });

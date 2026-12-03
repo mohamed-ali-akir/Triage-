@@ -28,13 +28,13 @@ test('French phone numbers are masked in their usual forms', function (string $p
     expect($masked->text)->toBe('Rappelez-moi au [TELEPHONE_1] avant midi.')
         ->and($masked->replacements['[TELEPHONE_1]'])->toBe($phone);
 })->with([
-    '06 12 34 56 78',
-    '06.12.34.56.78',
-    '06-12-34-56-78',
-    '0612345678',
-    '+33 6 12 34 56 78',
-    '+33612345678',
-    '0033 6 12 34 56 78',
+    '06 39 98 12 34',
+    '06.39.98.12.34',
+    '06-39-98-12-34',
+    '0639981234',
+    '+33 6 39 98 12 34',
+    '+33639981234',
+    '0033 6 39 98 12 34',
     '+33 (0)6 12 34 56 78',
 ]);
 
@@ -164,7 +164,7 @@ test('a text without personal data is returned unchanged', function () {
 
 test('every kind of data is masked in one realistic ticket', function () {
     $masked = $this->masker->mask(
-        "Karim Benali (karim.benali@exemple.fr, 06 12 34 56 78) n'accède plus au VPN depuis 192.168.10.5. "
+        "Karim Benali (karim.benali@exemple.fr, 06 39 98 12 34) n'accède plus au VPN depuis 192.168.10.5. "
         .'Son mot de passe est Soleil#2026.',
         ['Karim Benali'],
     );
