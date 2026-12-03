@@ -100,7 +100,20 @@ jobs:
             -scheme TriageApp \
             -destination "id=${{ steps.simulator.outputs.udid }}" \
             -derivedDataPath build/DerivedData \
+            -resultBundlePath build/Tests.xcresult \
             -quiet
+
+      # -quiet hides the tests: their names and results are printed from the result bundle.
+      - name: Résultat de chaque test sur simulateur
+        if: always()
+        # A report only: the test step above already fails the job when a test fails.
+        continue-on-error: true
+        run: |
+          test -d build/Tests.xcresult || exit 0
+          xcrun xcresulttool get test-results tests --path build/Tests.xcresult \
+            | jq -r '.. | objects | select(.nodeType? == "Test Case") | "\(.result)  \(.nodeIdentifier // .name)"'
+          xcrun xcresulttool get test-results summary --path build/Tests.xcresult \
+            | jq -r '"Réussis : \(.passedTests), échoués : \(.failedTests), ignorés : \(.skippedTests)"'
 
       - name: Lancer l'application et faire une capture
         run: |
