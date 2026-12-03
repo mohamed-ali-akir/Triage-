@@ -33,19 +33,18 @@ final class TechnicianJourneyTests: XCTestCase {
             XCTFail("The VPN ticket is not in the list. Error shown: \(error.exists ? error.label : "none")")
             return
         }
-        capture(app, "2-mes-tickets")
-        dismissSavePasswordOffer()
+        dismissSavePasswordOffer(app)
         let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: ticket)
         guard XCTWaiter.wait(for: [hittable], timeout: 20) == .completed else {
             capture(app, "2-ticket-couvert")
-            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-            let hierarchy = XCTAttachment(string: springboard.debugDescription)
-            hierarchy.name = "2-ecran-du-systeme"
+            let hierarchy = XCTAttachment(string: app.debugDescription)
+            hierarchy.name = "2-ecran-complet"
             hierarchy.lifetime = .keepAlways
             add(hierarchy)
             XCTFail("The VPN ticket is shown but covered: it cannot be tapped")
             return
         }
+        capture(app, "2-mes-tickets")
         ticket.tap()
 
         // The ticket, then the status "Résolu" among those the server allows
@@ -70,15 +69,23 @@ final class TechnicianJourneyTests: XCTestCase {
     }
 
     /// The login fields declare a user name and a password: iOS may then offer to save the
-    /// password, in a sheet of the system that covers the application.
+    /// password, in a sheet shown over the application.
     @MainActor
-    private func dismissSavePasswordOffer() {
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let notNow = springboard.buttons
+    private func dismissSavePasswordOffer(_ app: XCUIApplication) {
+        let sheet = app.sheets.firstMatch
+        guard sheet.waitForExistence(timeout: 5) else {
+            return
+        }
+        let notNow = sheet.buttons
             .matching(NSPredicate(format: "label IN %@", ["Not Now", "Pas maintenant"]))
             .firstMatch
-        if notNow.waitForExistence(timeout: 5) {
+        if notNow.waitForExistence(timeout: 2) {
             notNow.tap()
+        } else {
+            let description = XCTAttachment(string: sheet.debugDescription)
+            description.name = "2-feuille-du-systeme"
+            description.lifetime = .keepAlways
+            add(description)
         }
     }
 
