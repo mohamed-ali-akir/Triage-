@@ -195,6 +195,12 @@ jobs:
           nohup php artisan serve --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
           sleep 3
           curl --fail --silent --output /dev/null http://127.0.0.1:8000/up
+          # A login from the runner itself, timed: the journey fails if the server is slow to answer.
+          php -v
+          curl --fail --silent --output /dev/null --write-out "Connexion de contrôle : %{http_code} en %{time_total} s\n" \
+            -H "Accept: application/json" -H "Content-Type: application/json" \
+            -d '{"email":"tech1@triage.test","password":"password","device_name":"CI"}' \
+            http://127.0.0.1:8000/api/v1/login
 
       - name: Générer le projet Xcode
         working-directory: ios
