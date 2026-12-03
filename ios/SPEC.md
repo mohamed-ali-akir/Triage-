@@ -197,6 +197,7 @@ sélecteur d'applications, français, mode sombre, tailles de texte dynamiques, 
 | Branche `ios-app` au lieu de `ios` | Pendant J1, l'historique de `main` a été réécrit sur GitHub (pull requests #19 à #30) : la branche `ios`, partie de l'ancien historique, n'avait plus rien en commun avec `main`. Le travail a été rejoué sur le nouveau `main` dans une branche neuve, sans forcer ni supprimer la branche `ios` |
 | Pour le code Swift, le commit précède la vérification | La CI est la seule vérification possible : on pousse, puis on corrige dans un commit suivant |
 | `.xcodeproj` et `Info.plist` générés, jamais commités | `project.yml` est la seule source, lisible en revue |
+| Erreurs d'écran en cas (`ScreenError`), session expirée signalée par une fermeture `onSessionExpired` | Aucune phrase dans le package ; aucun écran ne peut oublier de revenir à la connexion |
 
 ## Écarts avec le prompt d'origine (et pourquoi)
 
