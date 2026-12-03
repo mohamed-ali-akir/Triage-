@@ -62,6 +62,7 @@
                     "created_at": "2026-11-21T08:35:00+01:00"
                 }
             ],
+            "earlier_messages_count": 0,
             "allowed_statuses": [
                 {
                     "value": "waiting_user",
