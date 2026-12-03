@@ -661,3 +661,11 @@ sécurité. Le cœur est donc vérifié par un job Linux (image officielle `swif
 le simulateur par un job macOS. Pour le Swift, on pousse puis on lit la CI
 (`ios/scripts/ci-status.sh --wait`) : aucun « ça marche » sans le résultat d'un job.
 
+
+### D95 — Un contrat d'API partagé, écrit par Laravel
+
+Les réponses réelles de l'API v1 sont enregistrées dans `contracts/api-v1/*.json` par le test
+Pest `ApiContractTest`, avec des données fixes (date, comptes, tickets). Laravel échoue dès qu'une
+réponse change ; les tests Swift décodent les mêmes fichiers. Un seul fichier fait foi des deux
+côtés, plutôt que des exemples recopiés à la main qui divergeraient. Le test ne tourne que sur
+SQLite, où les identifiants reviennent en arrière avec la transaction.
