@@ -677,3 +677,17 @@ nommait une classe interne (« No query results for model [App\\Models\\Ticket] 
 refus de la Policy donnent leur raison (ticket clos, ticket d'un autre technicien), et la liste
 filtrée garde son filtre dans ses liens de page.
 
+
+### D97 — Le client de l'API derrière un petit port `HTTPClient`
+
+`TriageAPIClient` construit les requêtes, décode le JSON et traduit chaque code HTTP en
+`TriageError`, mais n'envoie rien lui-même : il passe par un port `HTTPClient` d'une seule méthode.
+L'application le réalise avec `URLSession` (session éphémère : ni cookie, ni cache) ; les tests
+Linux répondent avec les fichiers du contrat. Toute la logique du réseau se teste donc sans réseau.
+
+### D98 — La session dans le trousseau, attachée à l'appareil
+
+Le jeton, son expiration et le profil sont rangés dans le trousseau avec
+`kSecAttrAccessibleWhenUnlockedThisDeviceOnly` : lisibles seulement téléphone déverrouillé, absents
+des sauvegardes et d'un nouvel iPhone. Le mot de passe n'est jamais stocké. Un élément illisible
+(ancienne version) est effacé : l'application revient à l'écran de connexion au lieu d'échouer.
