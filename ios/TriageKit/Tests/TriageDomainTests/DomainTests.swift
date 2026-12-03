@@ -45,13 +45,16 @@ struct SessionTests {
 
 @Suite("Tickets")
 struct TicketTests {
-    @Test("The level of a priority follows its code", arguments: [
-        ("critical", TicketPriority.Level.critical),
-        ("high", .high),
-        ("normal", .normal),
-        ("low", .low),
-        ("someday", .unknown),
-    ])
+    @Test(
+        "The level of a priority follows its code",
+        arguments: [
+            ("critical", TicketPriority.Level.critical),
+            ("high", .high),
+            ("normal", .normal),
+            ("low", .low),
+            ("someday", .unknown),
+        ]
+    )
     func priorityLevel(value: String, level: TicketPriority.Level) {
         #expect(TicketPriority(value: value, label: "").level == level)
     }
@@ -65,9 +68,11 @@ struct TicketTests {
 
     @Test("The filters use the codes of the API")
     func filterCodes() {
-        #expect(TicketStatusFilter.allCases.map(\.rawValue) == [
-            "assigned", "in_progress", "waiting_user", "resolved", "closed",
-        ])
+        #expect(
+            TicketStatusFilter.allCases.map(\.rawValue) == [
+                "assigned", "in_progress", "waiting_user", "resolved", "closed",
+            ]
+        )
     }
 }
 

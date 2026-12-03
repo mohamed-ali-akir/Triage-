@@ -15,6 +15,7 @@ API REST pour le technicien, application Android (`mobile/`), application iOS (`
 | Cœur iOS seul | `make check-ios` (sans Swift local, il affiche que la CI s'en charge) |
 | État de la CI du commit courant | `ios/scripts/ci-status.sh --wait` |
 | Fin du journal d'un job de CI | `ios/scripts/ci-logs.sh "iOS — cœur"` |
+| Appliquer la mise en forme Swift demandée par la CI | `ios/scripts/apply-ci-format.sh` |
 | Android, client de l'API | `cd mobile && ./gradlew :core:test` |
 | Projet Xcode (Mac seulement) | `cd ios && xcodegen generate` |
 

@@ -37,11 +37,14 @@ struct LogInTests {
         #expect(sent.allSatisfy { $0.deviceName == "iPhone" })
     }
 
-    @Test("Missing fields are refused without any request", arguments: [
-        ("", "secret", ValidationIssue.emailRequired),
-        ("   ", "secret", .emailRequired),
-        ("tech1@triage.test", "", .passwordRequired),
-    ])
+    @Test(
+        "Missing fields are refused without any request",
+        arguments: [
+            ("", "secret", ValidationIssue.emailRequired),
+            ("   ", "secret", .emailRequired),
+            ("tech1@triage.test", "", .passwordRequired),
+        ]
+    )
     func missingFields(email: String, password: String, issue: ValidationIssue) async {
         let gateway = FakeAuthGateway()
         let logIn = LogIn(gateway: gateway, store: store)

@@ -65,12 +65,15 @@ struct ListMyTicketsTests {
         #expect(await context.gateway.calls.isEmpty)
     }
 
-    @Test("Other errors keep the session", arguments: [
-        TriageError.offline,
-        .rateLimited(retryAfterSeconds: 60),
-        .server(status: 500),
-        .forbidden(message: "Réservé aux techniciens."),
-    ])
+    @Test(
+        "Other errors keep the session",
+        arguments: [
+            TriageError.offline,
+            .rateLimited(retryAfterSeconds: 60),
+            .server(status: 500),
+            .forbidden(message: "Réservé aux techniciens."),
+        ]
+    )
     func otherErrorsKeepTheSession(error: TriageError) async {
         let context = Context()
         await context.gateway.willReturnTickets(.failure(error))

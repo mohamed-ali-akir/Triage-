@@ -23,7 +23,8 @@ paths:
 - Aucune dépendance tierce dans `Package.swift` ni dans `project.yml`.
 - Style swift-format (`ios/.swift-format`) : `case` aligné sur `switch`, `case .foo(let a)`
   plutôt que `case let .foo(a)`, pas de `forEach`, pas de plusieurs fermetures finales, virgule
-  finale dans les littéraux sur plusieurs lignes. Si la CI échoue sur le style, elle affiche le
-  diff à appliquer.
+  finale dans les littéraux sur plusieurs lignes, `@Test("…", arguments: […])` sur plusieurs
+  lignes avec un argument par ligne. Si la CI échoue sur le style, `ios/scripts/apply-ci-format.sh`
+  applique le diff qu'elle affiche.
 - Les fichiers de `contracts/api-v1/` sont produits par le test Laravel `ApiContractTest` : ne
   les modifie pas à la main.
