@@ -52,21 +52,21 @@ sélecteur d'applications, français, mode sombre, tailles de texte dynamiques, 
   URLSession et Codable, Keychain, Swift Testing, XCUITest, swift-format, XcodeGen.
 - Aucune dépendance tierce dans l'application.
 - Code et commentaires en anglais ; interface et documentation en français ; commits en français.
-- Branche `ios` ; jamais de poussée sur `main` ; pas de fusion sans l'utilisateur.
+- Branche `ios-app` ; jamais de poussée sur `main` ; pas de fusion sans l'utilisateur.
 
 ## Définition de « terminé »
 
 | # | Critère | Preuve attendue |
 |---|---|---|
 | 1 | `make check` passe | Sortie de la commande |
-| 2 | CI verte sur la tête de `ios` : jobs Laravel et Android existants, plus `ios-core`, `ios-app` et `ios-e2e` | Résultats des check-runs |
+| 2 | CI verte sur la tête de `ios-app` : jobs Laravel et Android existants, plus `ios-core`, `ios-app` et `ios-e2e` | Résultats des check-runs |
 | 3 | La règle de dépendance est imposée par le compilateur | Option `--explicit-target-dependency-import-check error` dans le job, et un import interdit qui fait échouer la CI (démontré une fois) |
 | 4 | Chaque cas d'utilisation et chaque ViewModel est testé, succès et erreurs (401, 403, 422, 429, hors ligne) | Liste des tests dans le job `ios-core` |
 | 5 | Le contrat d'API est partagé : le test Pest compare chaque réponse à `contracts/api-v1/`, et les tests Swift décodent tous ces fichiers | Tests verts ; un champ modifié dans une Resource fait échouer le test (démontré) |
 | 6 | Parcours de bout en bout sur simulateur contre un vrai serveur : connexion, ticket, « Résolu » | Job `ios-e2e` vert, captures publiées en artefact |
 | 7 | Sécurité : jeton dans le Keychain en `WhenUnlockedThisDeviceOnly`, effacé sur 401 ; Release sans exception ATS ; journaux privés ; `PrivacyInfo.xcprivacy` ; Face ID facultatif ; contenu masqué en arrière-plan | Tests ou vérification de CI pour chacun |
 | 8 | Documentation : `ios/README.md`, décisions, section iOS de `docs/SECURITE.md`, contrat dans `docs/API.md`, `README.md`, `ios/APPRENDRE.md` | Fichiers présents |
-| 9 | Pull request de `ios` vers `main`, prête à relire, non fusionnée | Lien de la pull request |
+| 9 | Pull request de `ios-app` vers `main`, prête à relire, non fusionnée | Lien de la pull request |
 
 ## Jalons
 
@@ -159,7 +159,7 @@ sélecteur d'applications, français, mode sombre, tailles de texte dynamiques, 
   aucune exception ATS ; `ios/README.md`, décisions, section iOS de `docs/SECURITE.md`,
   `README.md`, `ios/APPRENDRE.md` complet ; pull request prête.
 - **Critères** : chaque ligne du critère 7 a son test ou sa vérification de CI ; la CI complète
-  est verte sur la tête de `ios`.
+  est verte sur la tête de `ios-app`.
 - **Vérification** : `make check` et `ios/scripts/ci-status.sh --wait`.
 - **Dépend de** : J7.
 - **Effort conseillé** : high (sécurité)
@@ -185,9 +185,10 @@ sélecteur d'applications, français, mode sombre, tailles de texte dynamiques, 
 | Swift 6.4.3 sur Linux, Xcode par défaut du runner macOS | Dernière version publiée ; `swift-tools-version: 6.0` reste compatible avec un Xcode un peu plus ancien |
 | Test de contrat seulement sur SQLite | Sur MySQL, les identifiants ne reviennent pas en arrière avec la transaction : les réponses ne seraient pas reproductibles |
 | Pull request en brouillon dès J1 | La CI Laravel et Android ne tourne que sur les pull requests ; le brouillon permet de tout vérifier à chaque jalon |
-| Jalons en parallèle par des agents dans des copies de travail, fusion sur `ios` | Choix de l'utilisateur ; seule la branche `ios` est poussée, comme convenu |
+| Jalons en parallèle par des agents dans des copies de travail, fusion sur `ios-app` | Choix de l'utilisateur ; seule la branche de travail est poussée, comme convenu |
 | Simulateur choisi au moment du job | Les noms d'iPhone disponibles changent avec chaque version de Xcode |
-| Poussée autorisée sur `ios`, refusée sur `main` et en force (règles `allow` et `deny`), sans confirmation à chaque poussée | L'utilisateur a autorisé les poussées sur `ios` ; une confirmation bloquerait le travail sans surveillance |
+| Poussée autorisée sur `ios-app`, refusée sur `main` et en force (règles `allow` et `deny`), sans confirmation à chaque poussée | L'utilisateur a autorisé les poussées sur une branche dédiée ; une confirmation bloquerait le travail sans surveillance |
+| Branche `ios-app` au lieu de `ios` | Pendant J1, l'historique de `main` a été réécrit sur GitHub (pull requests #19 à #30) : la branche `ios`, partie de l'ancien historique, n'avait plus rien en commun avec `main`. Le travail a été rejoué sur le nouveau `main` dans une branche neuve, sans forcer ni supprimer la branche `ios` |
 | Pour le code Swift, le commit précède la vérification | La CI est la seule vérification possible : on pousse, puis on corrige dans un commit suivant |
 | `.xcodeproj` et `Info.plist` générés, jamais commités | `project.yml` est la seule source, lisible en revue |
 

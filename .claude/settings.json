@@ -6,8 +6,8 @@
       "Bash(make check-ios)",
       "Bash(ios/scripts/ci-status.sh*)",
       "Bash(ios/scripts/ci-logs.sh*)",
-      "Bash(git push -u origin ios)",
-      "Bash(git push origin ios)"
+      "Bash(git push -u origin ios-app)",
+      "Bash(git push origin ios-app)"
     ],
     "deny": [
       "Read(./.env)",

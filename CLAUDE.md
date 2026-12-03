@@ -43,7 +43,7 @@ API REST pour le technicien, application Android (`mobile/`), application iOS (`
 - Un mot de passe écrit dans un ticket est remplacé par « [mot de passe retiré] » à
   l'enregistrement : les tests qui en écrivent un doivent s'y attendre.
 - **Pas de Swift ni de Mac ici** : le cœur iOS est vérifié par le job « iOS — cœur (Linux) »,
-  l'application par « iOS — application (macOS) ». Pousser sur `ios`, puis
+  l'application par « iOS — application (macOS) ». Pousser sur `ios-app`, puis
   `ios/scripts/ci-status.sh --wait` ; un échec se lit avec `ios/scripts/ci-logs.sh`.
 - `ios/Triage.xcodeproj` et `ios/TriageApp/Info.plist` sont générés par XcodeGen depuis
   `ios/project.yml` : ne jamais les modifier à la main ni les committer.
