@@ -29,7 +29,9 @@ class TicketController extends Controller
             ->where('assignee_id', $request->user()->id)
             ->inStatusOrNotClosed($status)
             ->orderByUrgency()
-            ->paginate(20);
+            ->paginate(20)
+            // The links to the other pages keep the filter (?status=…).
+            ->withQueryString();
 
         return TicketResource::collection($tickets);
     }
