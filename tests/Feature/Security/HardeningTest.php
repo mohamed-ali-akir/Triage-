@@ -153,7 +153,7 @@ describe('the security journal', function () {
     });
 
     test('refuses an oversized login before the hash and the journal', function () {
-        $longEmail = str_repeat('a', 250).'@exemple.fr';
+        $longEmail = str_repeat('a', 250).'@exemple.test';
 
         $this->from('/login')
             ->post('/login', ['email' => $longEmail, 'password' => 'password'])
