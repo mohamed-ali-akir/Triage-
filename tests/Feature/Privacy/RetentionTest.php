@@ -22,7 +22,7 @@ function closedTicket(?DateTimeInterface $closedAt = null, array $attributes = [
 {
     return Ticket::factory()->assignedTo(test()->technician, TicketStatus::Closed)->create(array_merge([
         'title' => 'Mot de passe de Karim Benali',
-        'description' => 'Karim Benali (karim@exemple.fr) a oublié son mot de passe.',
+        'description' => 'Karim Benali (karim@exemple.test) a oublié son mot de passe.',
         'closed_at' => $closedAt ?? now()->subMonths(25),
     ], $attributes));
 }
@@ -114,12 +114,12 @@ test('a backlog larger than one block of the purge is erased entirely', function
 });
 
 test('the right to erasure anonymizes an account and its tickets', function () {
-    $user = User::factory()->withTwoFactor()->create(['name' => 'Karim Benali', 'email' => 'karim@exemple.fr']);
+    $user = User::factory()->withTwoFactor()->create(['name' => 'Karim Benali', 'email' => 'karim@exemple.test']);
     $open = Ticket::factory()->for($user, 'requester')->pendingValidation()->create(['title' => 'Souci de Karim']);
     $closed = closedTicket(now()->subDay(), ['requester_id' => $user->id]);
     $user->notify(new TicketStatusChangedNotification($closed, TicketStatus::Closed));
 
-    $this->artisan('triage:anonymize-user', ['email' => 'karim@exemple.fr', '--force' => true])
+    $this->artisan('triage:anonymize-user', ['email' => 'karim@exemple.test', '--force' => true])
         ->expectsOutputToContain('2 ticket(s) vidé(s)')
         ->assertSuccessful();
 
@@ -136,17 +136,17 @@ test('the right to erasure anonymizes an account and its tickets', function () {
 });
 
 test('the right to erasure also removes the name from what other people wrote', function () {
-    $user = User::factory()->create(['name' => 'Karim Benali', 'email' => 'karim@exemple.fr']);
+    $user = User::factory()->create(['name' => 'Karim Benali', 'email' => 'karim@exemple.test']);
     $colleague = User::factory()->create();
 
     $ticket = Ticket::factory()->for($colleague, 'requester')->pendingValidation()->create([
         'title' => 'Le poste de Karim Benali est en panne',
-        'description' => 'Merci de prévenir karim@exemple.fr quand ce sera réglé.',
+        'description' => 'Merci de prévenir karim@exemple.test quand ce sera réglé.',
     ]);
     $message = TicketMessage::factory()->for($ticket)->for($colleague, 'author')->create(['body' => 'karim benali est en congé demain.']);
     $suggestion = AiSuggestion::factory()->for($ticket)->create(['reply' => 'Bonjour, nous prévenons Karim Benali.']);
 
-    $this->artisan('triage:anonymize-user', ['email' => 'karim@exemple.fr', '--force' => true])->assertSuccessful();
+    $this->artisan('triage:anonymize-user', ['email' => 'karim@exemple.test', '--force' => true])->assertSuccessful();
 
     expect($ticket->refresh()->title)->toBe('Le poste de [personne anonymisée] est en panne')
         ->and($ticket->description)->toBe('Merci de prévenir [personne anonymisée] quand ce sera réglé.')
@@ -155,7 +155,7 @@ test('the right to erasure also removes the name from what other people wrote', 
 });
 
 test('the right to erasure also removes the name from the satisfaction comments of other people', function () {
-    $technician = User::factory()->technician()->create(['name' => 'Thomas Bernard', 'email' => 'thomas@exemple.fr']);
+    $technician = User::factory()->technician()->create(['name' => 'Thomas Bernard', 'email' => 'thomas@exemple.test']);
 
     $ticket = closedTicket(attributes: [
         'satisfaction_score' => 5,
@@ -169,21 +169,21 @@ test('the right to erasure also removes the name from the satisfaction comments 
 });
 
 test('an anonymized account can no longer log in', function () {
-    $user = User::factory()->create(['email' => 'karim@exemple.fr']);
+    $user = User::factory()->create(['email' => 'karim@exemple.test']);
 
-    $this->artisan('triage:anonymize-user', ['email' => 'karim@exemple.fr', '--force' => true]);
+    $this->artisan('triage:anonymize-user', ['email' => 'karim@exemple.test', '--force' => true]);
 
-    $this->post('/login', ['email' => 'karim@exemple.fr', 'password' => 'password'])->assertSessionHasErrors('email');
+    $this->post('/login', ['email' => 'karim@exemple.test', 'password' => 'password'])->assertSessionHasErrors('email');
     $this->post('/login', ['email' => $user->refresh()->email, 'password' => 'password'])->assertSessionHasErrors('email');
 
     $this->assertGuest();
 });
 
 test('the tickets of an anonymized account stay readable by the support, without any name', function () {
-    $user = User::factory()->create(['name' => 'Karim Benali', 'email' => 'karim@exemple.fr']);
+    $user = User::factory()->create(['name' => 'Karim Benali', 'email' => 'karim@exemple.test']);
     $ticket = Ticket::factory()->for($user, 'requester')->pendingValidation()->create();
 
-    $this->artisan('triage:anonymize-user', ['email' => 'karim@exemple.fr', '--force' => true]);
+    $this->artisan('triage:anonymize-user', ['email' => 'karim@exemple.test', '--force' => true]);
 
     $this->actingAs($this->technician)
         ->get("/tickets/{$ticket->id}")
@@ -193,9 +193,9 @@ test('the tickets of an anonymized account stay readable by the support, without
 });
 
 test('erasure asks for confirmation and can be cancelled', function () {
-    $user = User::factory()->create(['name' => 'Karim Benali', 'email' => 'karim@exemple.fr']);
+    $user = User::factory()->create(['name' => 'Karim Benali', 'email' => 'karim@exemple.test']);
 
-    $this->artisan('triage:anonymize-user', ['email' => 'karim@exemple.fr'])
+    $this->artisan('triage:anonymize-user', ['email' => 'karim@exemple.test'])
         ->expectsConfirmation('Anonymiser définitivement le compte de Karim Benali et tous ses tickets ?', 'no')
         ->assertSuccessful();
 
@@ -203,14 +203,14 @@ test('erasure asks for confirmation and can be cancelled', function () {
 });
 
 test('an unknown address is reported', function () {
-    $this->artisan('triage:anonymize-user', ['email' => 'inconnu@exemple.fr', '--force' => true])
+    $this->artisan('triage:anonymize-user', ['email' => 'inconnu@exemple.test', '--force' => true])
         ->expectsOutputToContain('Aucun compte')
         ->assertFailed();
 });
 
 test('the purge and the right to erasure read the attachments with each block, not once per ticket', function (string $how) {
     Storage::fake('local');
-    $user = User::factory()->create(['email' => 'karim@exemple.fr']);
+    $user = User::factory()->create(['email' => 'karim@exemple.test']);
 
     foreach (range(1, 3) as $i) {
         $ticket = closedTicket(attributes: ['requester_id' => $user->id]);
@@ -225,7 +225,7 @@ test('the purge and the right to erasure read the attachments with each block, n
     DB::enableQueryLog();
     $how === 'purge'
         ? $this->artisan('triage:purge-old-tickets')->expectsOutputToContain('3 ticket(s) anonymisé(s)')->run()
-        : $this->artisan('triage:anonymize-user', ['email' => 'karim@exemple.fr', '--force' => true])->expectsOutputToContain('3 ticket(s) vidé(s)')->run();
+        : $this->artisan('triage:anonymize-user', ['email' => 'karim@exemple.test', '--force' => true])->expectsOutputToContain('3 ticket(s) vidé(s)')->run();
     DB::disableQueryLog();
 
     $attachmentQueries = collect(DB::getQueryLog())->filter(fn (array $query) => preg_match('/^select .* from .ticket_attachments./', $query['query']) === 1);

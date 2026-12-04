@@ -137,7 +137,7 @@ personne ne le voie. Réponse : **les réponses réelles de l'API deviennent des
 |---|---|
 | Vol du jeton | Keychain, accessible seulement appareil déverrouillé et non migrable ; jamais dans `UserDefaults` ni dans un journal |
 | Trafic intercepté | HTTPS imposé (App Transport Security) ; exception `NSAllowsLocalNetworking` en configuration Debug seulement, pour le serveur local |
-| Proxy d'interception | Épinglage de certificat en option, comme sur Android |
+| Proxy d'interception | Pas d'épinglage de certificat dans la version 1 (décision D99 : pas encore de serveur réel dont épingler la clé) ; il est exigé par la version publiée sur Android |
 | Téléphone prêté ou posé | Verrouillage Face ID facultatif au retour dans l'application ; contenu masqué dans le sélecteur d'applications |
 | Session expirée ou révoquée | 401 : jeton effacé, retour à l'écran de connexion |
 | Compte à sécuriser | 403 « mot de passe provisoire » ou « double authentification obligatoire » : message clair, renvoi vers le site |

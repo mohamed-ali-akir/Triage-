@@ -78,14 +78,14 @@ Triage, même si le téléphone en approuve d'autres (réseau wifi piégé, prox
 
 ```bash
 ./gradlew :app:assembleRelease \
-  -Ptriage.apiBaseUrl=https://support.exemple.fr/api/v1/ \
+  -Ptriage.apiBaseUrl=https://support.exemple.test/api/v1/ \
   -Ptriage.certificatePins=sha256/AAAA...=,sha256/BBBB...=
 ```
 
 L'empreinte d'un certificat se calcule à partir de sa clé publique :
 
 ```bash
-openssl s_client -connect support.exemple.fr:443 -servername support.exemple.fr < /dev/null 2> /dev/null \
+openssl s_client -connect support.exemple.test:443 -servername support.exemple.test < /dev/null 2> /dev/null \
   | openssl x509 -pubkey -noout \
   | openssl pkey -pubin -outform der \
   | openssl dgst -sha256 -binary \

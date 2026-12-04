@@ -139,7 +139,7 @@ sa première connexion. Le journal de sécurité est écrit dans `storage/logs/a
 
 ```bash
 php artisan triage:purge-old-tickets --dry-run        # tickets clos ou résolus depuis plus de 24 mois
-php artisan triage:anonymize-user adresse@exemple.fr  # droit à l'effacement
+php artisan triage:anonymize-user adresse@exemple.test  # droit à l'effacement
 ```
 
 La purge est planifiée chaque nuit. Tout est décrit dans [RGPD.md](RGPD.md).
