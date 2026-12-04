@@ -32,8 +32,9 @@ class PiiMasker
     // shortly after the word "mot de passe" is treated as the password itself.
     private const NEARBY_PASSWORD_PATTERN = '/\b'.self::SECRET_WORD.'\b(?:\s+[^\s.!?\[]+){0,5}?\s+["\'«]?(?<secret>(?!\[)(?=[^\s"\'»,;]*\d)(?=[^\s"\'»,;]*\pL)[^\s"\'»,;]{6,})/iu';
 
-    // "identifiant : jdupont", "login = jdoe": a login is half of a credential.
-    private const LOGIN_PATTERN = '/\b(?:identifiant|login|nom\s+d\'utilisateur|username)\b\s*'.self::SEPARATOR.'\s*["\'«]?(?<secret>(?!\[)[^\s"\'»,;.]+)/iu';
+    // "identifiant : jdupont", "login = jean.dupont": a login is half of a credential.
+    // Dots inside the login belong to it ("jean.dupont"); a dot that ends the sentence does not.
+    private const LOGIN_PATTERN = '/\b(?:identifiant|login|nom\s+d\'utilisateur|username)\b\s*'.self::SEPARATOR.'\s*["\'«]?(?<secret>(?!\[)[^\s"\'»,;.]+(?:\.[^\s"\'»,;.]+)*)/iu';
 
     private const EMAIL_PATTERN = '/[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}/iu';
 

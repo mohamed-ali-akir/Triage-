@@ -89,6 +89,14 @@ test('a login is masked', function () {
         ->toBe('Mon identifiant est [IDENTIFIANT_1] et je suis bloqué.');
 });
 
+test('a login with dots is masked whole, the final dot stays', function (string $text, string $expected) {
+    expect($this->masker->mask($text)->text)->toBe($expected);
+})->with([
+    ['Mon identifiant est jean.dupont.', 'Mon identifiant est [IDENTIFIANT_1].'],
+    ['login : j.dupont.ext, merci', 'login : [IDENTIFIANT_1], merci'],
+    ['identifiant = jdupont. Merci', 'identifiant = [IDENTIFIANT_1]. Merci'],
+]);
+
 test('bank and social security numbers are masked', function (string $text, string $expected) {
     expect($this->masker->mask($text)->text)->toBe($expected);
 })->with([
