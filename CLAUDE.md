@@ -46,6 +46,9 @@ API REST pour le technicien, application Android (`mobile/`), application iOS (`
 - **Pas de Swift ni de Mac ici** : le cœur iOS est vérifié par le job « iOS — cœur (Linux) »,
   l'application par « iOS — application (macOS) ». Pousser sur `ios-app`, puis
   `ios/scripts/ci-status.sh --wait` ; un échec se lit avec `ios/scripts/ci-logs.sh`.
+- Un job macOS « cancelled » sans aucune étape n'a pas obtenu de runner : ce n'est pas un échec
+  du code. Le relancer (`gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`)
+  une fois le workflow terminé. De même pour une erreur 429 de Maven Central côté Android.
 - `ios/Triage.xcodeproj` et `ios/TriageApp/Info.plist` sont générés par XcodeGen depuis
   `ios/project.yml` : ne jamais les modifier à la main ni les committer.
 - La CI Laravel et Android ne tourne que sur une pull request (ou sur `main`).
