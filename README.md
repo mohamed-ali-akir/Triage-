@@ -38,8 +38,8 @@ et [docs/IA.md](docs/IA.md).
 
 ## Stack
 
-Les versions sont celles de `composer.json`, de `package.json` et de
-`mobile/gradle/libs.versions.toml`.
+Les versions sont celles de `composer.json`, de `package.json`, de
+`mobile/gradle/libs.versions.toml` et de `ios/project.yml`.
 
 | Couche | Outil | Version |
 |---|---|---|
@@ -49,13 +49,14 @@ Les versions sont celles de `composer.json`, de `package.json` et de
 | Connexion et double authentification | Laravel Fortify | `^1.43` |
 | API mobile | Laravel Sanctum | `^4.5` |
 | Styles | Tailwind CSS | 4 (`^4.0.0`) |
-| Compilation des assets | Vite, laravel-vite-plugin | 8 (`^8.0.0`), `^3.1` |
+| Compilation des assets | Vite, laravel-vite-plugin | 8 (`^8.4.0`), `^3.1` |
 | Base de données | MySQL 8 ou MariaDB 10.6 ; SQLite pour l'essai et les tests | |
 | Tests | Pest | 4 (`^4.0`) |
 | Analyse statique | Larastan (PHPStan niveau 6) | `^3.15` |
 | Style du code | Laravel Pint | `^1.27` |
 | IA | API Claude (Anthropic) ou modèle local avec Ollama | au choix dans `.env` |
-| Application mobile | Kotlin, Jetpack Compose, Retrofit | 2.5.0, BOM 2026.12.00, 3.0.0 |
+| Application Android | Kotlin, Jetpack Compose, Retrofit | 2.5.0, BOM 2026.12.00, 3.0.0 |
+| Application iOS | Swift, SwiftUI | Swift 6.0, iOS 17 minimum |
 
 ## Démarrer
 

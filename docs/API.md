@@ -1,6 +1,6 @@
 # API REST de l'application mobile
 
-Cette API sert l'application Android du technicien. Elle réutilise les mêmes règles que le
+Cette API sert les applications Android et iOS du technicien. Elle réutilise les mêmes règles que le
 site web : mêmes Policies, même machine à états, mêmes notifications.
 
 - **Adresse de base** : `https://votre-serveur/api/v1`
@@ -257,7 +257,7 @@ ou refusée, profil, liste, détail, changement de statut, message, erreurs 401,
 429, déconnexion. Chaque fichier a la forme suivante :
 
 ```json
-{ "status": 429, "headers": { "retry-after": "60" }, "body": { "message": "Too Many Attempts." } }
+{ "status": 429, "headers": { "retry-after": "60" }, "body": { "message": "Trop de requêtes. Réessayez dans un instant." } }
 ```
 
 - `status` : le code HTTP ;
