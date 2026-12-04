@@ -728,3 +728,10 @@ jusqu'à 20 s et la connexion du parcours dépassait le délai de 20 s de l'appl
 Spotlight, démarre le simulateur et compile avant le parcours, puis attend que `/up` réponde vite.
 Le serveur de test a la priorité, quatre processus (`--no-reload`), OPcache et un hachage de coût
 4. Le délai de l'application ne change pas : il vaut pour un vrai réseau.
+
+### D104 — Les bibliothèques Android mises à niveau ensemble
+
+Compose 1.13 exige le plugin Android 9.1 et `compileSdk` 37.1 ; les coroutines 1.11 et OkHttp 5
+exigent Kotlin 2.2. Les quatre pull requests de Dependabot échouaient donc chacune seule : la
+mise à niveau est faite d'un bloc (Gradle 9.9, plugin Android 9.5, Kotlin 2.5). Le plugin Android 9
+compile lui-même le Kotlin. `targetSdk` reste à 35 : le relever change le comportement d'Android.
