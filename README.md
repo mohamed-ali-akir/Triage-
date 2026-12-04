@@ -24,8 +24,9 @@ Projet de BTS SIO option SLAM.
 - **Centre d'aide.** Les articles ouverts aux salariés leur sont proposés pendant qu'ils
   saisissent le titre d'un ticket.
 - **Tableau de bord.** Délais moyens, tickets en retard, satisfaction, usage de l'IA, export CSV.
-- **Application Android du technicien.** Tickets assignés, changement de statut, réponse, par
-  une API REST protégée par jeton.
+- **Applications Android et iOS du technicien.** Tickets assignés, changement de statut,
+  réponse et note interne, par une API REST protégée par jeton. L'application iOS suit une
+  architecture hexagonale ; elle est compilée et testée par la CI, sans Mac.
 - **Données personnelles.** Purge planifiée après 24 mois, droit à l'effacement en une commande.
 
 | Suggestion de l'IA | Tableau de bord | Application mobile |
@@ -109,6 +110,11 @@ sur MySQL, avec PHPStan, Pint, `composer audit` et `npm audit`, que le workflow 
 relance aussi chaque matin. Côté Android, elle teste le client de l'API et les écrans sur la JVM,
 compile la version de débogage et la version publiée (HTTPS et épinglage exigés, R8), démarre
 cette version publiée sur un émulateur, puis joue le parcours complet du technicien sur un autre.
+Côté iOS, le cœur Swift est testé sous Linux (domaine, cas d'utilisation, client de l'API décodé
+sur les réponses réelles de `contracts/api-v1/`, ViewModels) ; macOS compile l'application, teste
+le trousseau et le réseau sur simulateur, vérifie que la version Release n'accepte que HTTPS, puis
+joue le parcours du technicien contre un vrai serveur Triage
+([ios/README.md](ios/README.md)).
 
 ## Architecture
 
@@ -133,7 +139,8 @@ Le détail : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), le
 - Limites de débit : connexion, création de tickets, messages, API mobile, formulaires de mot
   de passe.
 - Jeton mobile limité aux tickets assignés au technicien, valable 7 jours, révoqué au changement
-  de mot de passe ou de rôle.
+  de mot de passe ou de rôle. Sur iPhone, il est rangé dans le trousseau, attaché à l'appareil ;
+  verrouillage Face ID facultatif.
 - Données personnelles masquées avant tout envoi à l'IA ; le journal des appels ne contient que
   des chiffres.
 - Journal de sécurité (connexions, échecs, comptes modifiés) conservé 180 jours.
@@ -152,7 +159,9 @@ personnelles : [docs/RGPD.md](docs/RGPD.md).
 - **Pas de restriction des scripts dans la `Content-Security-Policy`** : Livewire a besoin de
   scripts en ligne.
 - **Les pièces jointes ne passent pas par un antivirus** et ne sont pas accessibles depuis
-  l'application mobile.
+  les applications mobiles.
+- **L'application iOS n'a jamais tourné sur un vrai iPhone** : sans Mac ni compte développeur
+  Apple, elle est vérifiée sur le simulateur de la CI. Pas de TestFlight, pas de notifications.
 - **Une seule langue** : l'interface n'existe qu'en français.
 - **Pas de démonstration en ligne** : l'application s'essaie en local, avec les commandes
   ci-dessus.
@@ -171,6 +180,8 @@ personnelles : [docs/RGPD.md](docs/RGPD.md).
 - [Feuille de route : Triage face aux helpdesks du marché](docs/FEUILLE_DE_ROUTE.md)
 - [API REST de l'application mobile](docs/API.md)
 - [Application Android du technicien](mobile/README.md)
+- [Application iOS du technicien](ios/README.md) : architecture dans
+  [docs/ios/ARCHITECTURE.md](docs/ios/ARCHITECTURE.md), plan dans [ios/SPEC.md](ios/SPEC.md)
 - [Évaluations du tri par IA](docs/evaluations/README.md)
 
 ## Licence
