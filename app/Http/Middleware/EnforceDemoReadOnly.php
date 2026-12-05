@@ -57,7 +57,7 @@ class EnforceDemoReadOnly
             return response()->json(['message' => DemoReadOnlyException::MESSAGE], 403);
         }
 
-        return back()->withInput($request->except('password', 'password_confirmation', 'current_password'))
+        return back()->withInput($request->except('password', 'password_confirmation', 'current_password', 'token', 'code', 'recovery_code'))
             ->with('error', DemoReadOnlyException::MESSAGE);
     }
 }

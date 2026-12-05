@@ -64,13 +64,14 @@ class DemoAiProvider implements AiProvider
     }
 
     /**
-     * The text between the <ticket> tags when there are some, otherwise the whole prompt.
+     * The text between the <ticket> tags when there are some, otherwise the whole prompt, in lower case.
      */
     private function ticketText(string $prompt): string
     {
         $text = preg_match('/<ticket>(.*)<\/ticket>/s', $prompt, $matches) === 1 ? $matches[1] : $prompt;
 
-        return mb_strtolower($text);
+        // Placeholders of the masked personal data ("[e-mail]"...) are no clue about the category.
+        return mb_strtolower((string) preg_replace('/\[[^\]]*\]/u', ' ', $text));
     }
 
     private function category(string $text): ?string
