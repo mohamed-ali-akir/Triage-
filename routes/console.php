@@ -15,3 +15,8 @@ Schedule::command('sanctum:prune-expired --hours=24')->daily();
 
 // GDPR: erase the content of tickets closed or resolved for longer than the retention period.
 Schedule::command('triage:purge-old-tickets')->dailyAt('03:00');
+
+// Public demo only (DEMO_MODE): the database is erased and filled again with fictional data.
+if (config('demo.enabled')) {
+    Schedule::command('triage:demo-reset')->dailyAt((string) config('demo.reset_at'));
+}

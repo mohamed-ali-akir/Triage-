@@ -1,0 +1,402 @@
+<?php
+
+use App\Enums\TicketStatus;
+use App\Enums\UserRole;
+use App\Exceptions\DemoReadOnlyException;
+use App\Livewire\TicketThread;
+use App\Models\AiLog;
+use App\Models\Category;
+use App\Models\Ticket;
+use App\Models\TicketMessage;
+use App\Models\User;
+use App\Services\Ai\AiProvider;
+use App\Services\Ai\Providers\DemoAiProvider;
+use App\Services\Ai\Providers\FakeAiProvider;
+use App\Services\Ai\TicketClassifier;
+use App\Services\Demo\DemoMode;
+use App\Services\Demo\ReadOnlyGuard;
+use Database\Seeders\ReferenceDataSeeder;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
+use Livewire\Livewire;
+
+/*
+ * The public demo (DEMO_MODE): read-only on the server, simulated AI, nothing sent,
+ * rebuilt every night. And when it is off, nothing changes.
+ */
+
+/**
+ * Turn the demo on, as if DEMO_MODE=true had been read when the application booted.
+ */
+function enableDemo(): void
+{
+    config(['demo.enabled' => true]);
+    DemoMode::lockDown();
+    app()->forgetInstance(AiProvider::class);
+}
+
+/**
+ * Every write statement on business data that really reached the database.
+ *
+ * @return ArrayObject<int, string>
+ */
+function recordWrites(): ArrayObject
+{
+    $writes = new ArrayObject;
+
+    DB::listen(function (QueryExecuted $query) use ($writes): void {
+        if (ReadOnlyGuard::writesData($query->sql)) {
+            $writes[] = $query->sql;
+        }
+    });
+
+    return $writes;
+}
+
+beforeEach(function () {
+    Http::preventStrayRequests();
+});
+
+describe('when the demo mode is off (default)', function () {
+    it('is off unless DEMO_MODE says otherwise', function () {
+        expect(config('demo.enabled'))->toBeFalse()
+            ->and(DemoMode::enabled())->toBeFalse();
+    });
+
+    it('has no demo entry and no demo banner', function () {
+        $this->get('/login')->assertOk()->assertDontSee('Essayer la démo');
+        $this->post('/demo/technicien')->assertNotFound();
+        $this->assertGuest();
+
+        $this->actingAs(User::factory()->create())->get('/tickets')->assertOk()->assertDontSee('Mode démo');
+    });
+
+    it('keeps writing, with the configured AI provider and mailer', function () {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/tickets', [
+            'title' => 'Imprimante du deuxième étage en panne',
+            'description' => 'Plus rien ne sort depuis ce matin.',
+        ])->assertRedirect();
+
+        expect(Ticket::count())->toBe(1)
+            ->and(app(AiProvider::class))->toBeInstanceOf(FakeAiProvider::class)
+            ->and(config('mail.default'))->toBe('array')
+            ->and(app(ReadOnlyGuard::class)->isActive())->toBeFalse();
+    });
+
+    it('schedules no reset and refuses to erase the database', function () {
+        $user = User::factory()->create();
+
+        $this->artisan('schedule:list')->doesntExpectOutputToContain('triage:demo-reset')->assertSuccessful();
+
+        $this->artisan('triage:demo-reset')
+            ->expectsOutputToContain('DEMO_MODE')
+            ->assertFailed();
+
+        expect($user->fresh())->not->toBeNull();
+    });
+});
+
+describe('the entry into the demo', function () {
+    beforeEach(function () {
+        enableDemo();
+        $this->seed();
+    });
+
+    it('offers one button per profile on the login page', function () {
+        $this->get('/login')->assertOk()
+            ->assertSee('Essayer la démo')
+            ->assertSee(route('demo.start', 'utilisateur'))
+            ->assertSee(route('demo.start', 'technicien'))
+            ->assertSee(route('demo.start', 'administrateur'));
+    });
+
+    it('logs the visitor into the fictional account of the profile', function (string $profile, UserRole $role) {
+        $this->post(route('demo.start', $profile))->assertRedirect(route('home'));
+
+        $this->assertAuthenticated();
+        expect(Auth::user()->role)->toBe($role)
+            ->and(Auth::user()->email)->toEndWith('@triage.test');
+
+        $this->followingRedirects()->get('/')->assertOk()->assertSee('Mode démo');
+    })->with([
+        ['utilisateur', UserRole::User],
+        ['technicien', UserRole::Technician],
+        ['administrateur', UserRole::Admin],
+    ]);
+
+    it('knows no other profile', function () {
+        $this->post('/demo/root')->assertNotFound();
+        $this->assertGuest();
+    });
+
+    it('waits for the reset when the account is not available', function () {
+        User::query()->update(['is_active' => false]);
+
+        $this->post(route('demo.start', 'technicien'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error');
+        $this->assertGuest();
+    });
+
+    it('gives the accounts a password nobody knows', function () {
+        foreach (config('demo.accounts') as $email) {
+            expect(Hash::check('password', User::query()->where('email', $email)->sole()->password))->toBeFalse();
+        }
+    });
+
+    it('is rate limited per IP address', function () {
+        config(['demo.entries_per_minute' => 2]);
+
+        foreach (range(1, 2) as $entry) {
+            $this->post(route('demo.start', 'utilisateur'))->assertRedirect(route('home'));
+            Auth::guard('web')->logout();
+        }
+
+        $this->post(route('demo.start', 'utilisateur'))->assertTooManyRequests();
+    });
+
+    it('rate limits the login form per IP address, whatever the e-mail address', function () {
+        config(['demo.logins_per_minute' => 3]);
+
+        foreach (['a', 'b', 'c'] as $name) {
+            $this->post('/login', ['email' => "{$name}@exemple.test", 'password' => 'mauvais-mot-de-passe'])
+                ->assertSessionHasErrors('email');
+        }
+
+        $this->post('/login', ['email' => 'd@exemple.test', 'password' => 'mauvais-mot-de-passe'])
+            ->assertTooManyRequests();
+    });
+});
+
+describe('nothing can be written from the demo', function () {
+    beforeEach(function () {
+        enableDemo();
+        $this->seed();
+    });
+
+    // These requests only open or close a session; the Livewire requests are covered below.
+    $allowed = ['login.store', 'logout', 'demo.start', 'default-livewire.update', 'livewire.update'];
+
+    it('refuses every write route of the website and of the API', function (string $profile) use ($allowed) {
+        Notification::fake();
+        $user = User::query()->where('email', config("demo.accounts.{$profile}"))->sole();
+        $ticket = Ticket::query()->firstOrFail();
+        $counts = ['tickets' => Ticket::count(), 'messages' => TicketMessage::count(), 'users' => User::count(), 'categories' => Category::count()];
+        $writes = recordWrites();
+        $tested = 0;
+
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            $methods = array_diff($route->methods(), ['GET', 'HEAD', 'OPTIONS']);
+
+            if ($methods === [] || in_array($route->getName(), $allowed, true)) {
+                continue;
+            }
+
+            // Real identifiers: the request must reach the demo lock, not stop at a 404.
+            $uri = preg_replace_callback('/\{(\w+)\??\}/', fn (array $match): string => match ($match[1]) {
+                'ticket' => (string) $ticket->id,
+                'profile' => 'technicien',
+                'notification' => (string) ($user->notifications()->value('id') ?? '00000000-0000-0000-0000-000000000000'),
+                default => '1',
+            }, $route->uri());
+
+            foreach ($methods as $method) {
+                // A refusal of the previous request must not be read as the refusal of this one.
+                session()->forget('error');
+                $this->actingAs($user);
+                $response = $this->call($method, '/'.ltrim((string) $uri, '/'), [
+                    'title' => 'Écrit pendant la démo',
+                    'description' => 'Ne doit jamais être enregistré.',
+                    'body' => 'Ne doit jamais être enregistré.',
+                    'name' => 'Pirate',
+                    'email' => 'pirate@exemple.test',
+                    'role' => 'admin',
+                    'status' => 'closed',
+                ]);
+
+                $refused = in_array($response->getStatusCode(), [401, 403], true)
+                    || ($response->isRedirect() && session('error') === DemoReadOnlyException::MESSAGE);
+
+                expect($refused)->toBeTrue("{$method} /{$route->uri()} n'a pas été refusée (statut {$response->getStatusCode()}).");
+                $tested++;
+            }
+        }
+
+        expect($tested)->toBeGreaterThan(25)
+            ->and($writes->getArrayCopy())->toBe([])
+            ->and(['tickets' => Ticket::count(), 'messages' => TicketMessage::count(), 'users' => User::count(), 'categories' => Category::count()])->toBe($counts)
+            ->and($user->fresh()->role->value)->toBe($user->role->value);
+        Notification::assertNothingSent();
+    })->with(['utilisateur', 'technicien', 'administrateur']);
+
+    it('tells the visitor why, and keeps what they typed', function () {
+        $this->post(route('demo.start', 'utilisateur'));
+
+        $this->from('/tickets/create')->post('/tickets', ['title' => 'Mon écran clignote', 'description' => 'Depuis ce matin.'])
+            ->assertRedirect('/tickets/create')
+            ->assertSessionHas('error', DemoReadOnlyException::MESSAGE)
+            ->assertSessionHasInput('title', 'Mon écran clignote');
+
+        $this->get('/tickets/create')->assertSee(DemoReadOnlyException::MESSAGE);
+    });
+
+    it('refuses the forms open to visitors, so no e-mail can be sent', function () {
+        Notification::fake();
+
+        $this->post('/forgot-password', ['email' => 'admin@triage.test'])->assertSessionHas('error', DemoReadOnlyException::MESSAGE);
+        $this->postJson('/api/v1/login', ['email' => 'tech1@triage.test', 'password' => 'password', 'device_name' => 'x'])
+            ->assertForbidden()
+            ->assertJson(['message' => DemoReadOnlyException::MESSAGE]);
+
+        Notification::assertNothingSent();
+    });
+
+    it('cannot send a message from the thread (Livewire)', function () {
+        $technician = User::query()->where('email', config('demo.accounts.technicien'))->sole();
+        $ticket = Ticket::query()->where('assignee_id', $technician->id)->where('status', '!=', TicketStatus::Closed)->firstOrFail();
+        $messages = TicketMessage::count();
+
+        Livewire::actingAs($technician)->test(TicketThread::class, ['ticket' => $ticket])
+            ->set('body', 'Message envoyé pendant la démo')
+            ->call('post')
+            ->assertHasErrors(['body']);
+
+        expect(TicketMessage::count())->toBe($messages);
+    });
+
+    it('shows every page of every profile without writing anything', function (string $profile, array $pages) {
+        $writes = recordWrites();
+        $this->post(route('demo.start', $profile));
+        $ticket = Ticket::query()->firstOrFail();
+
+        foreach ($pages as $page) {
+            $this->get(str_replace('{ticket}', (string) $ticket->id, $page))->assertOk();
+        }
+
+        expect($writes->getArrayCopy())->toBe([]);
+    })->with([
+        ['utilisateur', ['/tickets', '/tickets/create', '/kb', '/notifications', '/profile']],
+        ['technicien', ['/queue', '/tickets', '/tickets/{ticket}', '/kb', '/notifications', '/profile']],
+        ['administrateur', ['/tickets/{ticket}', '/admin/dashboard', '/admin/users', '/admin/users/1/edit', '/admin/categories', '/admin/kb-articles', '/admin/ai-logs']],
+    ]);
+});
+
+describe('the last lock: the database itself', function () {
+    it('refuses business writes and lets reads, sessions and the cache through', function () {
+        $guard = app(ReadOnlyGuard::class);
+        $user = User::factory()->create(['name' => 'Avant']);
+
+        $guard->activate();
+
+        try {
+            expect(fn () => $user->update(['name' => 'Après']))->toThrow(DemoReadOnlyException::class)
+                ->and(fn () => User::factory()->create())->toThrow(DemoReadOnlyException::class)
+                ->and(fn () => DB::table('users')->delete())->toThrow(DemoReadOnlyException::class)
+                ->and(User::query()->count())->toBe(1);
+
+            DB::table('cache')->insert(['key' => 'demo', 'value' => 'x', 'expiration' => time() + 60]);
+        } finally {
+            $guard->deactivate();
+        }
+
+        expect($user->fresh()->name)->toBe('Avant');
+    });
+
+    it('recognises a write statement', function (string $sql, bool $writes) {
+        expect(ReadOnlyGuard::writesData($sql))->toBe($writes);
+    })->with([
+        ['select * from "tickets"', false],
+        ['  SELECT count(*) FROM `users`', false],
+        ['insert into "tickets" ("title") values (?)', true],
+        ['insert or ignore into "ticket_events" values (?)', true],
+        ['update `users` set `role` = ?', true],
+        ['delete from "notifications" where "id" = ?', true],
+        ['replace into `cache_locks` values (?)', false],
+        ['insert into "sessions" ("id") values (?)', false],
+        ['delete from `cache` where `key` = ?', false],
+        ['drop table "users"', true],
+        ['truncate table `tickets`', true],
+        ['alter table "users" add column "x" integer', true],
+    ]);
+});
+
+describe('the AI of the demo', function () {
+    beforeEach(function () {
+        // Everything a real call would need: it must still never be built.
+        config(['ai.enabled' => true, 'ai.provider' => 'anthropic', 'ai.anthropic.api_key' => 'sk-ant-cle-de-test']);
+        enableDemo();
+        $this->seed(ReferenceDataSeeder::class);
+    });
+
+    it('is the simulation, whatever AI_PROVIDER says: no real client is built', function () {
+        $provider = app(AiProvider::class);
+
+        expect($provider)->toBeInstanceOf(DemoAiProvider::class)
+            ->and($provider->name())->toBe('demo');
+    });
+
+    it('classifies a ticket the same way every time, for free and without any HTTP request', function () {
+        $ticket = Ticket::factory()->create([
+            'title' => 'Imprimante bloquée',
+            'description' => 'L\'imprimante du service comptable affiche une erreur, impossible d\'imprimer les factures.',
+        ]);
+        $classifier = app(TicketClassifier::class);
+
+        $first = $classifier->classify($ticket);
+        $second = $classifier->classify($ticket);
+
+        expect($first->category->slug)->toBe('materiel')
+            ->and($first->priority->value)->toBe('high')
+            ->and($second->category->slug)->toBe($first->category->slug)
+            ->and($second->priority)->toBe($first->priority)
+            ->and($second->confidence)->toBe($first->confidence);
+
+        $logs = AiLog::query()->get();
+        expect($logs)->toHaveCount(2)
+            ->and($logs->pluck('provider')->unique()->all())->toBe(['demo'])
+            ->and($logs->sum('estimated_cost_usd'))->toEqual(0);
+        Http::assertNothingSent();
+    });
+
+    it('falls back on « autre » when no keyword matches', function () {
+        $ticket = Ticket::factory()->create(['title' => 'Question', 'description' => 'Une question générale sur le support.']);
+
+        $classification = app(TicketClassifier::class)->classify($ticket);
+
+        expect($classification->category->slug)->toBe('autre')
+            ->and($classification->priority->value)->toBe('normal');
+    });
+});
+
+describe('the nightly reset', function () {
+    it('is scheduled every night in demo mode', function () {
+        enableDemo();
+
+        // The console routes are read when the first command runs, with the configuration of the demo.
+        $this->artisan('schedule:list')->expectsOutputToContain('triage:demo-reset')->assertSuccessful();
+    });
+
+    it('passes the deployment check of a demo', function () {
+        enableDemo();
+        $this->seed();
+        app()->detectEnvironment(fn () => 'production');
+        config([
+            'app.debug' => false,
+            'app.url' => 'https://demo.exemple.test',
+            'session.secure' => true,
+            'database.connections.'.config('database.default').'.username' => 'triage',
+        ]);
+
+        $this->artisan('triage:check-deployment')
+            ->expectsOutputToContain('Démo : aucun e-mail ne part')
+            ->expectsOutputToContain('Démo : l\'IA est simulée')
+            ->assertSuccessful();
+    });
+});

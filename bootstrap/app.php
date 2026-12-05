@@ -2,6 +2,7 @@
 
 use App\Exceptions\TicketWorkflowException;
 use App\Http\Middleware\AddSecurityHeaders;
+use App\Http\Middleware\EnforceDemoReadOnly;
 use App\Http\Middleware\EnsureAccountIsSecured;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Auth\AuthenticationException;
@@ -27,7 +28,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             EnsureUserIsActive::class,
             EnsureAccountIsSecured::class,
+            // Public demo only (DEMO_MODE): nothing can be written. Does nothing otherwise.
+            EnforceDemoReadOnly::class,
         ]);
+
+        $middleware->api(append: [EnforceDemoReadOnly::class]);
 
         // The "api" rate limit is defined in AppServiceProvider.
         $middleware->throttleApi();
