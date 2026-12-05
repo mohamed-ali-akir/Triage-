@@ -111,7 +111,7 @@ sur MySQL, avec PHPStan, Pint, `composer audit` et `npm audit`, que le workflow 
 relance aussi chaque matin. Côté Android, elle teste le client de l'API et les écrans sur la JVM,
 compile la version de débogage et la version publiée (HTTPS et épinglage exigés, R8), démarre
 cette version publiée sur un émulateur, puis joue le parcours complet du technicien sur un autre.
-Côté iOS, le cœur Swift est testé sous Linux (domaine, cas d'utilisation, client de l'API décodé
+Côté iOS, les 114 tests du cœur Swift tournent sous Linux (domaine, cas d'utilisation, client de l'API décodé
 sur les réponses réelles de `contracts/api-v1/`, ViewModels) ; macOS compile l'application, teste
 le trousseau et le réseau sur simulateur, vérifie que la version Release n'accepte que HTTPS, puis
 joue le parcours du technicien contre un vrai serveur Triage
